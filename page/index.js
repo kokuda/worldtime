@@ -1,0 +1,252 @@
+import * as hmUI from "@zos/ui";
+import { log as Logger } from "@zos/utils";
+import { getStorageSync } from "@zos/storage";
+import { Weather, Battery, Step } from "@zos/sensor";
+import { createTimer, stopTimer } from "@zos/timer";
+
+import {
+  BACKGROUND,
+  DATE_TEXT,
+  WEATHER_ICON,
+  WEATHER_TEMP,
+  HOUR_HAND,
+  MINUTE_HAND,
+  CENTER_DOT,
+  DIVIDER_H,
+  DIVIDER_V,
+  TIME_GHOST,
+  TIME_TEXT,
+  DAY_TEXT,
+  H24_TEXT,
+  SEC_TEXT,
+  BATT_BODY,
+  BATT_TIP,
+  BATT_FILL_X,
+  BATT_FILL_Y,
+  BATT_FILL_H,
+  BATT_FILL_MAX_W,
+  BATT_TEXT,
+  STEP_ICON,
+  STEP_VALUE,
+} from "zosLoader:./index.[pf].layout.js";
+
+import {
+  COLOR_INK,
+  WEATHER_GLYPH,
+  KEY_SHOW_WEATHER,
+} from "../utils/config/constants";
+
+const logger = Logger.getLogger("world-time");
+
+const MONTHS = [
+  "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+  "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+];
+const DAYS3 = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+function pad2(n) {
+  return n < 10 ? `0${n}` : `${n}`;
+}
+
+// Reads a settings value written by setting/index.js, tolerating both raw
+// values and JSON-encoded strings (some Zepp OS versions wrap stored values
+// in quotes when synced from the phone).
+function readSetting(key, fallback) {
+  let v;
+  try {
+    v = getStorageSync(key);
+  } catch (e) {
+    return fallback;
+  }
+  if (v === undefined || v === null || v === "") return fallback;
+  if (typeof v === "string") {
+    const trimmed = v.trim();
+    if (
+      trimmed.length >= 2 &&
+      trimmed[0] === '"' &&
+      trimmed[trimmed.length - 1] === '"'
+    ) {
+      try {
+        return JSON.parse(trimmed);
+      } catch (e) {
+        return trimmed;
+      }
+    }
+    return trimmed;
+  }
+  return v;
+}
+
+// Watchface (appType: "watchface"): the manifest's module.watchface.path
+// points here. All the static art (case, panels, map, tick ring, labels) is
+// baked into background.png; only the dynamic readouts below are widgets.
+WatchFace({
+  w: {},
+  tickTimer: null,
+  showWeather: true,
+
+  onInit() {
+    logger.log("onInit");
+    this.showWeather = readSetting(KEY_SHOW_WEATHER, "1") !== "0";
+  },
+
+  build() {
+    logger.log("build");
+    this.createWidgets();
+    this.refreshWeather();
+    this.updateBattery();
+    this.tick();
+    this.tickTimer = createTimer(1000, 1000, () => this.tick(), {});
+  },
+
+  createWidgets() {
+    const w = this.w;
+
+    w.background = hmUI.createWidget(hmUI.widget.IMG, BACKGROUND);
+
+    // Right analog dial: hour/minute hands (rotated in tick) + centre cap.
+    w.hourHand = hmUI.createWidget(hmUI.widget.IMG, HOUR_HAND);
+    w.minuteHand = hmUI.createWidget(hmUI.widget.IMG, MINUTE_HAND);
+    w.centerDot = hmUI.createWidget(hmUI.widget.FILL_RECT, CENTER_DOT);
+
+    // Top-left date + weather.
+    w.date = hmUI.createWidget(hmUI.widget.TEXT, DATE_TEXT);
+    w.weatherIcon = hmUI.createWidget(hmUI.widget.TEXT, WEATHER_ICON);
+    w.weatherTemp = hmUI.createWidget(hmUI.widget.TEXT, WEATHER_TEMP);
+
+    // Bottom panel: cell dividers, then the big time with its ghost layer
+    // behind it, day-of-week, 24H marker and seconds.
+    w.dividerH = hmUI.createWidget(hmUI.widget.FILL_RECT, DIVIDER_H);
+    w.dividerV = hmUI.createWidget(hmUI.widget.FILL_RECT, DIVIDER_V);
+    w.timeGhost = hmUI.createWidget(hmUI.widget.TEXT, TIME_GHOST);
+    w.time = hmUI.createWidget(hmUI.widget.TEXT, TIME_TEXT);
+    w.day = hmUI.createWidget(hmUI.widget.TEXT, DAY_TEXT);
+    w.h24 = hmUI.createWidget(hmUI.widget.TEXT, H24_TEXT);
+    w.sec = hmUI.createWidget(hmUI.widget.TEXT, SEC_TEXT);
+
+    // Bottom-left cell: watch battery pictograph + percentage.
+    w.battBody = hmUI.createWidget(hmUI.widget.STROKE_RECT, BATT_BODY);
+    w.battTip = hmUI.createWidget(hmUI.widget.FILL_RECT, BATT_TIP);
+    w.battFill = hmUI.createWidget(hmUI.widget.FILL_RECT, {
+      x: BATT_FILL_X,
+      y: BATT_FILL_Y,
+      w: 1,
+      h: BATT_FILL_H,
+      color: COLOR_INK,
+    });
+    w.battText = hmUI.createWidget(hmUI.widget.TEXT, BATT_TEXT);
+
+    // Bottom-right cell: daily step count.
+    w.stepIcon = hmUI.createWidget(hmUI.widget.IMG, STEP_ICON);
+    w.stepValue = hmUI.createWidget(hmUI.widget.TEXT, STEP_VALUE);
+  },
+
+  // Runs once a second: digital time, seconds, date, day, analog hands and
+  // the step count. Battery is refreshed each minute and weather every ten
+  // minutes (neither changes fast enough to warrant every tick).
+  tick() {
+    const now = new Date();
+    const w = this.w;
+    const h24 = now.getHours();
+    const m = now.getMinutes();
+    const s = now.getSeconds();
+
+    w.time.setProperty(hmUI.prop.TEXT, `${pad2(h24)}:${pad2(m)}`);
+    w.sec.setProperty(hmUI.prop.TEXT, pad2(s));
+    w.date.setProperty(
+      hmUI.prop.TEXT,
+      `${MONTHS[now.getMonth()]} ${pad2(now.getDate())}`
+    );
+    w.day.setProperty(hmUI.prop.TEXT, DAYS3[now.getDay()]);
+
+    // Hand images point up at 0deg; rotate clockwise by the usual clock angles.
+    w.hourHand.setProperty(hmUI.prop.ANGLE, (h24 % 12) * 30 + m * 0.5);
+    w.minuteHand.setProperty(hmUI.prop.ANGLE, m * 6);
+
+    let steps = 0;
+    try {
+      const v = new Step().getCurrent();
+      if (typeof v === "number" && v >= 0) steps = Math.round(v);
+    } catch (e) {
+      logger.log(`step read failed: ${e}`);
+    }
+    w.stepValue.setProperty(hmUI.prop.TEXT, steps >= 100000 ? "99999+" : `${steps}`);
+
+    if (s % 10 === 0) {
+      this.updateBattery();
+    }
+    if (s === 0 && m % 10 === 0) {
+      this.refreshWeather();
+    }
+  },
+
+  updateBattery() {
+    const w = this.w;
+    let pct = null;
+    try {
+      // Read from a FRESH Battery instance each time: on this device a Battery
+      // created/cached right after the Weather sensor reports invalid data,
+      // but a fresh instance reliably returns the level. Guard with `v >= 0`
+      // (also excludes NaN) since isFinite() isn't in this JS runtime.
+      const v = new Battery().getCurrent();
+      if (typeof v === "number" && v >= 0) {
+        pct = Math.round(v);
+        if (pct > 100) pct = 100;
+      }
+    } catch (e) {
+      logger.log(`battery read failed: ${e}`);
+    }
+    if (pct === null) {
+      w.battText.setProperty(hmUI.prop.TEXT, "--%");
+      return;
+    }
+    w.battText.setProperty(hmUI.prop.TEXT, `${pct}%`);
+    try {
+      w.battFill.setProperty(hmUI.prop.MORE, {
+        x: BATT_FILL_X,
+        y: BATT_FILL_Y,
+        w: Math.max(1, Math.round((BATT_FILL_MAX_W * pct) / 100)),
+        h: BATT_FILL_H,
+        color: COLOR_INK,
+      });
+    } catch (e) {
+      logger.log(`battery fill failed: ${e}`);
+    }
+  },
+
+  // Pulls once from the on-device Weather sensor (backed by data the Zepp app
+  // already syncs to the watch). Shows a DSEGWeather icon + today's high, or
+  // hides the row if weather is disabled/unavailable.
+  refreshWeather() {
+    const w = this.w;
+    if (!this.showWeather) {
+      w.weatherIcon.setProperty(hmUI.prop.TEXT, "");
+      w.weatherTemp.setProperty(hmUI.prop.TEXT, "");
+      return;
+    }
+    try {
+      const weather = new Weather();
+      const { forecastData } = weather.getForecast();
+      const today = forecastData && forecastData.data && forecastData.data[0];
+      if (!today) {
+        w.weatherIcon.setProperty(hmUI.prop.TEXT, "");
+        w.weatherTemp.setProperty(hmUI.prop.TEXT, "");
+        return;
+      }
+      w.weatherIcon.setProperty(hmUI.prop.TEXT, WEATHER_GLYPH[today.index] || "2");
+      w.weatherTemp.setProperty(
+        hmUI.prop.TEXT,
+        `${Math.round(today.high)}\u00B0C`
+      );
+    } catch (e) {
+      logger.log(`weather unavailable: ${e}`);
+      w.weatherIcon.setProperty(hmUI.prop.TEXT, "");
+      w.weatherTemp.setProperty(hmUI.prop.TEXT, "");
+    }
+  },
+
+  onDestroy() {
+    logger.log("onDestroy");
+    if (this.tickTimer) stopTimer(this.tickTimer);
+  },
+});
