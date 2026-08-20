@@ -1,0 +1,17 @@
+{
+  "name": "worldtime",
+  "version": "1.0.0",
+  "description": "A Zepp OS watchface for the Amazfit Active 3 Premium styled after the Casio AE-1200WH World Time digital watch.",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "kokuda",
+  "license": "MIT",
+  "devDependencies": {
+    "@zeppos/device-types": "^3.0.0"
+  },
+  "dependencies": {
+    "@zeppos/zml": "^0.0.9"
+  }
+}

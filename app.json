@@ -1,0 +1,58 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 1123983,
+    "appName": "worldtime",
+    "appType": "watchface",
+    "version": {
+      "code": 1,
+      "name": "1.0.0"
+    },
+    "icon": "icon.png",
+    "vender": "kokuda",
+    "description": "A digital watchface styled after the Casio AE-1200WH World Time watch, with a second time zone and local weather."
+  },
+  "permissions": ["data:os.device.info", "data:user.hd.step"],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "3.0",
+      "target": "3.0",
+      "minVersion": "3.0"
+    }
+  },
+  "targets": {
+    "common": {
+      "module": {
+        "watchface": {
+          "path": "page/index",
+          "main": 1,
+          "editable": 0,
+          "lockscreen": 1
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        {
+          "st": "r",
+          "dw": 480
+        },
+        {
+          "st": "r",
+          "dw": 466
+        },
+        {
+          "st": "r",
+          "dw": 454
+        }
+      ]
+    }
+  },
+  "i18n": {
+    "en-US": {
+      "appName": "worldtime"
+    }
+  },
+  "defaultLanguage": "en-US"
+}
