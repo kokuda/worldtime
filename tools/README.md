@@ -1,0 +1,83 @@
+# Watchface background generation
+
+The static face image [`assets/common.r/background.png`](../assets/common.r/background.png)
+(466×466) is **generated**, not hand-drawn. This folder holds the scripts and the
+exact recipe so it can be reproduced, re-framed, or zoomed after the fact.
+
+The face is a photo of the Casio **AE-1200WH "World Time"** watch, cropped from a
+reference render, with its three *dynamic* LCD panels blanked to a solid lit
+colour so the live watchface widgets (drawn in [`page/index.layout.common.js`](../page/index.layout.common.js))
+can be layered on top with nothing showing through.
+
+## Source of truth
+
+- **Reference render:** [`reference/casio-reference-original.png`](../reference/casio-reference-original.png)
+  — 782×652, the full watch on a blue background. This is the *only* input; keep it.
+
+## Pipeline (three steps)
+
+Run the whole thing with the orchestrator — with no arguments it reproduces the
+**current committed** `background.png`:
+
+```powershell
+pwsh tools/generate-background.ps1
+```
+
+Internally that runs:
+
+| # | Step | Script | What it does |
+|---|------|--------|--------------|
+| 1 | Crop + scale | `crop-face.ps1` | Crop a **square** centred at **(384, 324)** with **radius 262** from the 782×652 reference and scale to **466×466** (System.Drawing `HighQualityBicubic`). Still contains the reference's baked readouts. |
+| 2 | Blank panels | `blank-panels.js` (Node) | Auto-detect the three dynamic LCD panels — top-left **date/weather**, right **analog dial**, bottom **digital** — and flood-fill each with a solid lit LCD colour sampled from it. The **world-map** panel is deliberately left intact. |
+| 3 | Round mask | `generate-background.ps1` | Black out everything outside the round display (**radius 233** about the 466 centre) so the corners match the physical round screen. |
+
+Steps 1 and 3 need **PowerShell + System.Drawing**; step 2 needs **Node.js**.
+No third-party packages (the PNG codec in `blank-panels.js` is hand-rolled).
+
+### Running the stages individually
+
+```powershell
+# Stage 1 only -> a raw crop that still has the baked LCD text
+pwsh tools/crop-face.ps1 -Out _investigate/_raw.png
+
+# Stage 2 only -> blank the panels on an existing 466 crop (in place or to a new file)
+node tools/blank-panels.js _investigate/_raw.png _investigate/_blanked.png --debug
+#   --debug also writes <out>.overlay.png (detected panel outlines) and
+#   <out>.regions.json (bbox / centroid / fill colour / polygon per panel)
+```
+
+## Zooming / re-framing
+
+`Radius` is the crop half-side in **source** pixels, so it controls zoom:
+
+- **larger radius** → more of the watch in frame → smaller face, bigger black border
+- **smaller radius** → tighter crop → bigger face, smaller black border
+
+Resolution note: radius **262** crops a 524 px square down to 466 (oversampled →
+sharp). Native 1:1 is radius **233** (a 466 px crop). So you can **zoom in from
+262 down toward ~233 with no blur** (still downscaling). Below ~233 the crop is
+upscaled and softens — pass `-Sharpen 0.6` (an unsharp mask) to compensate.
+
+```powershell
+# Preview a tighter framing to a temp file (does not touch the asset):
+pwsh tools/generate-background.ps1 -Radius 245 -Out _investigate/preview.png
+```
+
+> **⚠ Keep the widgets in sync.** The live widget positions in
+> `page/index.layout.common.js` are measured in the same 466-space against this
+> background. If you change the crop framing (radius/centre), the panels move and
+> scale, so the DATE/WEATHER/DIAL/TIME/BATTERY/etc. widgets must be re-measured to
+> match. Reproducing the *current* framing (defaults) keeps them aligned.
+
+## How the parameters were derived
+
+The crop params were recovered by matching the orange text bands (**CASIO** top,
+**10 YEAR BATTERY** bottom) between the reference and the committed
+`background.png`, then refined by a brute-force search over centre/radius that
+minimised the pixel difference on the *intact* regions (bezel, headers, map).
+Regenerating with the values above reproduces the committed asset to a mean
+per-channel difference of **~2.8/255** (the residual is sub-pixel bicubic
+resampling noise on the fine ticks and text — cosmetically identical).
+
+The round-mask radius (233) is the inscribed circle of the 466 display; the
+reference's silver bezel/blue background falls outside it and is blacked out.
