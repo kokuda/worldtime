@@ -97,6 +97,34 @@ export const MINUTE_HAND = {
   angle: 0,
   src: "minute.png",
 };
+// Analog seconds indicator, concentric with the hour/minute pivot / centre cap
+// (316,148) so it sits centred in the dial window (not the printed-art centre).
+const DIAL_CX = 316;
+const DIAL_CY = 148;
+const SEC_RING_R = 62; // thin inner ring, just inside the lit dial edge (~70)
+// A thin black circle drawn just inside the outer ring, leaving a narrow
+// annular band (r62..r70) for the seconds tick to sweep in.
+export const SECOND_RING = {
+  x: X(DIAL_CX - SEC_RING_R),
+  y: Y(DIAL_CY - SEC_RING_R),
+  w: px(SEC_RING_R * 2),
+  h: py(SEC_RING_R * 2),
+  start_angle: 0,
+  end_angle: 360,
+  line_width: Math.max(1, px(2)),
+  color: COLOR_INK,
+};
+// second.png is a 150x150 SQUARE canvas (pivot 75,75) whose only opaque pixels
+// are a short radial tick near the top edge; index.js rotates it seconds*6 so
+// it steps around the band once per second (0 = up at 12 o'clock).
+export const SECOND_HAND = {
+  x: X(DIAL_CX - 75),
+  y: Y(DIAL_CY - 75),
+  center_x: 75,
+  center_y: 75,
+  angle: 0,
+  src: "second.png",
+};
 export const CENTER_DOT = {
   x: X(311),
   y: Y(143),

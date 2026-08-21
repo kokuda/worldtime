@@ -11,6 +11,8 @@ import {
   WEATHER_TEMP,
   HOUR_HAND,
   MINUTE_HAND,
+  SECOND_RING,
+  SECOND_HAND,
   CENTER_DOT,
   DIVIDER_H,
   DIVIDER_V,
@@ -104,9 +106,12 @@ WatchFace({
 
     w.background = hmUI.createWidget(hmUI.widget.IMG, BACKGROUND);
 
-    // Right analog dial: hour/minute hands (rotated in tick) + centre cap.
+    // Right analog dial: thin inner seconds ring, then hour/minute/second
+    // hands (rotated in tick), then the centre cap on top.
+    w.secondRing = hmUI.createWidget(hmUI.widget.ARC, SECOND_RING);
     w.hourHand = hmUI.createWidget(hmUI.widget.IMG, HOUR_HAND);
     w.minuteHand = hmUI.createWidget(hmUI.widget.IMG, MINUTE_HAND);
+    w.secondHand = hmUI.createWidget(hmUI.widget.IMG, SECOND_HAND);
     w.centerDot = hmUI.createWidget(hmUI.widget.FILL_RECT, CENTER_DOT);
 
     // Top-left date + weather.
@@ -162,6 +167,8 @@ WatchFace({
     // Hand images point up at 0deg; rotate clockwise by the usual clock angles.
     w.hourHand.setProperty(hmUI.prop.ANGLE, (h24 % 12) * 30 + m * 0.5);
     w.minuteHand.setProperty(hmUI.prop.ANGLE, m * 6);
+    // Seconds tick steps once per tick to 1/60th around the dial (6deg/sec).
+    w.secondHand.setProperty(hmUI.prop.ANGLE, s * 6);
 
     let steps = 0;
     try {
