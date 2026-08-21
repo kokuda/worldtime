@@ -51,11 +51,11 @@ export const DATE_TEXT = {
   ...f14,
 };
 export const WEATHER_ICON = {
-  x: X(93),
-  y: Y(103),
-  w: px(30),
-  h: py(26),
-  text_size: px(23),
+  x: X(88),
+  y: Y(94),
+  w: px(42),
+  h: py(34),
+  text_size: px(32),
   align_h: hmUI.align.LEFT,
   align_v: hmUI.align.CENTER_V,
   color: COLOR_INK,
