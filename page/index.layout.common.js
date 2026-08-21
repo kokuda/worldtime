@@ -123,7 +123,7 @@ export const DIVIDER_V = {
   color: COLOR_LCD_DIVIDER,
 };
 
-const TIME_BOX = { x: X(59), y: Y(266), w: px(350), h: py(74) };
+const TIME_BOX = { x: X(59), y: Y(257), w: px(350), h: py(74) };
 // Faint "88:88" drawn behind the real time so unlit segments show, Casio-style.
 export const TIME_GHOST = {
   ...TIME_BOX,
@@ -145,7 +145,7 @@ export const TIME_TEXT = {
 };
 export const DAY_TEXT = {
   x: X(64),
-  y: Y(270),
+  y: Y(261),
   w: px(72),
   h: py(24),
   text_size: px(18),
@@ -157,7 +157,7 @@ export const DAY_TEXT = {
 };
 export const H24_TEXT = {
   x: X(346),
-  y: Y(274),
+  y: Y(265),
   w: px(50),
   h: py(20),
   text_size: px(15),
@@ -169,7 +169,7 @@ export const H24_TEXT = {
 };
 export const SEC_TEXT = {
   x: X(338),
-  y: Y(301),
+  y: Y(292),
   w: px(48),
   h: py(22),
   text_size: px(20),
