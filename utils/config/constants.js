@@ -23,9 +23,9 @@ export const FONT_WEATHER = "fonts/DSEGWeather.ttf";
 // blanked to COLOR_LCD_LIT). Dynamic text is drawn in dark COLOR_INK, with a
 // faint COLOR_GHOST "off-segment" layer behind the 7-seg digits for the
 // authentic Casio look, and COLOR_LCD_DIVIDER for the thin cell separators.
-export const COLOR_LCD_LIT = 0x7f9896;
+export const COLOR_LCD_LIT = 0x93998d;
 export const COLOR_INK = 0x22251c;
-export const COLOR_GHOST = 0x78918e;
+export const COLOR_GHOST = 0x8b9084;
 export const COLOR_LCD_DIVIDER = 0x4a564e;
 
 // Day-of-week labels, Sunday first, matching the AE-1200WH's top row.
