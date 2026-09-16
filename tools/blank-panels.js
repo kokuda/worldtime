@@ -62,6 +62,9 @@ function writePNG(file,img){
   chunk('IHDR',ihdr); chunk('IDAT',zlib.deflateSync(raw,{level:9})); chunk('IEND',Buffer.alloc(0)); fs.writeFileSync(file,Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),...chunks]));
 }
 
+module.exports = { readPNG, writePNG };
+
+if (require.main === module) {
 // ---- CLI args -------------------------------------------------------------
 const argv = process.argv.slice(2).filter(a=>a!=='--debug');
 const DEBUG = process.argv.includes('--debug');
@@ -172,3 +175,4 @@ if (DEBUG) {
 }
 console.log('Classified regions:'); for(const r of regions) console.log(`${r.name}${r.ignored?' (ignored)':''}: bbox=${JSON.stringify(r.bbox)} centroid=${JSON.stringify(r.centroid)} fill=${r.fill_color} polygon_pts=${r.polygon.length}`);
 console.log('Wrote blanked background ->', output);
+}

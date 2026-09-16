@@ -1,0 +1,590 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "path": "assets/common.r/background.png",
+    "sha256": "9d980a0f66226c16868787084f9ecfba25dbb7a12a44becf8b12ca6e11957191",
+    "width": 466,
+    "height": 466
+  },
+  "coordinates": {
+    "origin": "top-left of unshifted source PNG",
+    "x": "right",
+    "y": "down",
+    "bbox": "[x,y,width,height], right/bottom exclusive",
+    "runs": "[y,xStart,xEnd], both x endpoints inclusive",
+    "pixelIndexCenter": "(x+0.5,y+0.5) in geometric pixel-edge coordinates"
+  },
+  "method": {
+    "foreground": "max(R,G,B) >= 24",
+    "panels": "4-connected seed flood; fill each row between its first/last selected pixel. No dilation of the measured footprint.",
+    "labels": "Individually reviewed ROI/polygon intersected with foreground, minus all protected panels. ROI is NOT an edit mask.",
+    "protectionMargin": 2,
+    "precision": "Threshold-defined raster measurements. Faint resampling halos are not a uniquely defined physical edge."
+  },
+  "analogComparison": {
+    "backgroundCenter": [326, 152],
+    "livePivot": [316, 148],
+    "deltaLiveMinusBackground": [-10, -4],
+    "warning": "The printed LCD center and live widget pivot are different. Do not center a background edit on the live pivot."
+  },
+  "unassignedForeground": {
+    "area": 6,
+    "components": [
+      {
+        "bbox": [425, 272, 2, 2],
+        "area": 3,
+        "centroid": [425.667, 272.667]
+      },
+      {
+        "bbox": [424, 282, 1, 3],
+        "area": 3,
+        "centroid": [424, 283]
+      }
+    ],
+    "note": "Above-threshold pixels outside protected panels and reviewed text masks. Inspect before adding new regions."
+  },
+  "panels": [
+    {
+      "id": "P1",
+      "name": "Upper-left date/weather LCD",
+      "bbox": [52, 58, 175, 79],
+      "area": 11760,
+      "centroid": [148.933, 100.474],
+      "sampledHorizontalExtents": [
+        [58, 205, 206],
+        [68, 100, 226],
+        [78, 89, 226],
+        [88, 79, 226],
+        [98, 71, 226],
+        [108, 63, 226],
+        [118, 57, 226],
+        [128, 52, 226],
+        [136, 58, 219]
+      ],
+      "thresholdSensitivity": [
+        {
+          "threshold": 12,
+          "bbox": [52, 58, 175, 79],
+          "area": 11749,
+          "centroid": [148.876, 100.532]
+        },
+        {
+          "threshold": 40,
+          "bbox": [52, 60, 175, 77],
+          "area": 11710,
+          "centroid": [148.936, 100.543]
+        },
+        {
+          "threshold": 60,
+          "bbox": [53, 61, 173, 75],
+          "area": 11337,
+          "centroid": [148.691, 100.476]
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Upper-right analog LCD",
+      "bbox": [255, 81, 142, 142],
+      "area": 15960,
+      "centroid": [325.486, 151.501],
+      "sampledHorizontalExtents": [
+        [81, 315, 336],
+        [91, 288, 363],
+        [101, 276, 375],
+        [111, 267, 384],
+        [121, 262, 389],
+        [131, 258, 393],
+        [141, 255, 396],
+        [151, 255, 396],
+        [161, 255, 396],
+        [171, 257, 394],
+        [181, 261, 390],
+        [191, 267, 384],
+        [201, 275, 376],
+        [211, 287, 364],
+        [221, 307, 341],
+        [222, 315, 336]
+      ],
+      "circle": {
+        "center": [326, 152],
+        "nominalRadius": 71,
+        "boundaryPixelCenterRadius": [70.032, 71.92],
+        "use": "Descriptive approximation only. Use footprintRuns, not this circle, for containment."
+      },
+      "thresholdSensitivity": [
+        {
+          "threshold": 12,
+          "bbox": [255, 81, 142, 155],
+          "area": 16460,
+          "centroid": [326.724, 153.659]
+        },
+        {
+          "threshold": 40,
+          "bbox": [255, 81, 142, 142],
+          "area": 15920,
+          "centroid": [325.489, 151.501]
+        },
+        {
+          "threshold": 60,
+          "bbox": [255, 81, 142, 142],
+          "area": 15880,
+          "centroid": [325.494, 151.501]
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "World map (including its grid, land and frame)",
+      "bbox": [53, 144, 170, 95],
+      "area": 15529,
+      "centroid": [137.547, 191.523],
+      "sampledHorizontalExtents": [
+        [144, 207, 207],
+        [154, 55, 219],
+        [164, 54, 221],
+        [174, 54, 221],
+        [184, 54, 221],
+        [194, 53, 221],
+        [204, 54, 221],
+        [214, 54, 221],
+        [224, 54, 222],
+        [234, 63, 214],
+        [238, 67, 208]
+      ],
+      "thresholdSensitivity": [
+        {
+          "threshold": 12,
+          "bbox": [53, 144, 170, 95],
+          "area": 15503,
+          "centroid": [137.599, 191.469]
+        },
+        {
+          "threshold": 40,
+          "bbox": [54, 145, 168, 93],
+          "area": 13338,
+          "centroid": [137.109, 192.682]
+        },
+        {
+          "threshold": 60,
+          "bbox": [55, 146, 166, 92],
+          "area": 11892,
+          "centroid": [137.74, 194.596]
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "name": "Main lower LCD",
+      "bbox": [40, 252, 384, 152],
+      "area": 49183,
+      "centroid": [232.639, 320.634],
+      "sampledHorizontalExtents": [
+        [252, 76, 390],
+        [262, 45, 418],
+        [272, 41, 422],
+        [282, 41, 421],
+        [292, 45, 421],
+        [302, 49, 418],
+        [312, 53, 411],
+        [322, 58, 409],
+        [332, 64, 403],
+        [342, 70, 395],
+        [352, 78, 388],
+        [362, 86, 379],
+        [372, 96, 371],
+        [382, 107, 361],
+        [392, 120, 350],
+        [402, 132, 330],
+        [403, 133, 142]
+      ],
+      "thresholdSensitivity": [
+        {
+          "threshold": 12,
+          "bbox": [40, 252, 384, 152],
+          "area": 49245,
+          "centroid": [232.759, 320.696]
+        },
+        {
+          "threshold": 40,
+          "bbox": [41, 253, 382, 150],
+          "area": 48460,
+          "centroid": [232.389, 321.429]
+        },
+        {
+          "threshold": 60,
+          "bbox": [41, 254, 382, 149],
+          "area": 48365,
+          "centroid": [232.217, 321.465]
+        }
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "id": "T01",
+      "name": "CASIO",
+      "tone": "silver",
+      "roi": [168, 10, 134, 28],
+      "bbox": [170, 13, 129, 24],
+      "area": 2356,
+      "centroid": [235.663, 24.257],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T02",
+      "name": "5 ALARMS",
+      "tone": "orange",
+      "roi": [180, 37, 108, 21],
+      "bbox": [183, 38, 103, 20],
+      "area": 1460,
+      "centroid": [234.712, 47.329],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T03",
+      "name": "ILLUMINATOR",
+      "tone": "silver",
+      "roi": [0, 150, 34, 153],
+      "bbox": [4, 153, 28, 147],
+      "area": 1504,
+      "centroid": [15.582, 225.489],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T04",
+      "name": "pwr on",
+      "tone": "silver",
+      "roi": [407, 97, 40, 55],
+      "selectionPolygon": [
+        [407, 97],
+        [422, 97],
+        [447, 139],
+        [447, 152],
+        [428, 152],
+        [407, 119]
+      ],
+      "bbox": [410, 101, 34, 47],
+      "area": 375,
+      "centroid": [427.731, 123.011],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T05",
+      "name": "settings",
+      "tone": "silver",
+      "roi": [439, 190, 27, 84],
+      "bbox": [443, 193, 23, 78],
+      "area": 821,
+      "centroid": [453.957, 232.462],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T06",
+      "name": "pwr off",
+      "tone": "silver",
+      "roi": [405, 314, 40, 57],
+      "bbox": [409, 317, 32, 51],
+      "area": 390,
+      "centroid": [424.723, 341.936],
+      "panelPixelsExcludedFromRoi": 64,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T07",
+      "name": "10 YEAR BATTERY",
+      "tone": "orange",
+      "roi": [160, 414, 148, 17],
+      "bbox": [163, 417, 142, 14],
+      "area": 1526,
+      "centroid": [234.584, 422.944],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T08",
+      "name": "WR100M",
+      "tone": "silver",
+      "roi": [172, 431, 124, 23],
+      "bbox": [175, 431, 118, 20],
+      "area": 1695,
+      "centroid": [234.513, 440.724],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T09",
+      "name": "Dial 00",
+      "tone": "orange",
+      "roi": [312, 58, 29, 20],
+      "bbox": [316, 61, 22, 14],
+      "area": 246,
+      "centroid": [325.943, 67.5],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T10",
+      "name": "Dial 05",
+      "tone": "silver",
+      "roi": [352, 67, 27, 23],
+      "bbox": [355, 70, 21, 17],
+      "area": 197,
+      "centroid": [364.396, 78.249],
+      "panelPixelsExcludedFromRoi": 20,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T11",
+      "name": "Dial 10",
+      "tone": "silver",
+      "roi": [382, 95, 25, 27],
+      "bbox": [389, 101, 17, 18],
+      "area": 158,
+      "centroid": [397.475, 110.165],
+      "panelPixelsExcludedFromRoi": 66,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T12",
+      "name": "Dial 15",
+      "tone": "orange",
+      "roi": [399, 139, 18, 25],
+      "bbox": [401, 143, 13, 17],
+      "area": 171,
+      "centroid": [407.298, 150.942],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T13",
+      "name": "Dial 20",
+      "tone": "silver",
+      "roi": [383, 180, 25, 29],
+      "bbox": [387, 184, 18, 21],
+      "area": 193,
+      "centroid": [394.637, 194.72],
+      "panelPixelsExcludedFromRoi": 68,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T14",
+      "name": "Dial 25",
+      "tone": "silver",
+      "roi": [352, 209, 28, 26],
+      "bbox": [356, 212, 21, 19],
+      "area": 197,
+      "centroid": [365.563, 220.985],
+      "panelPixelsExcludedFromRoi": 82,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T15",
+      "name": "Dial 30",
+      "tone": "orange",
+      "roi": [312, 224, 27, 19],
+      "bbox": [316, 227, 19, 13],
+      "area": 199,
+      "centroid": [324.588, 232.965],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T16",
+      "name": "Dial 35",
+      "tone": "silver",
+      "roi": [271, 212, 31, 25],
+      "bbox": [276, 217, 22, 16],
+      "area": 191,
+      "centroid": [286.67, 224.094],
+      "panelPixelsExcludedFromRoi": 57,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T17",
+      "name": "Dial 40",
+      "tone": "silver",
+      "roi": [241, 181, 25, 27],
+      "bbox": [245, 185, 17, 18],
+      "area": 177,
+      "centroid": [253.22, 193.599],
+      "panelPixelsExcludedFromRoi": 25,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T18",
+      "name": "Dial 45",
+      "tone": "orange",
+      "roi": [233, 138, 19, 27],
+      "bbox": [236, 142, 13, 19],
+      "area": 206,
+      "centroid": [241.816, 150.816],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T19",
+      "name": "Dial 50",
+      "tone": "silver",
+      "roi": [242, 93, 27, 28],
+      "bbox": [246, 97, 18, 21],
+      "area": 202,
+      "centroid": [254.743, 107.104],
+      "panelPixelsExcludedFromRoi": 45,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T20",
+      "name": "Dial 55",
+      "tone": "silver",
+      "roi": [270, 66, 27, 27],
+      "bbox": [273, 70, 20, 19],
+      "area": 204,
+      "centroid": [282.971, 78.912],
+      "panelPixelsExcludedFromRoi": 35,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T21",
+      "name": "Upper right curved separator",
+      "tone": "silver",
+      "roi": [439, 153, 17, 34],
+      "bbox": [442, 156, 11, 28],
+      "area": 114,
+      "centroid": [447.395, 169.447],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    },
+    {
+      "id": "T22",
+      "name": "Lower right curved separator",
+      "tone": "silver",
+      "roi": [437, 279, 18, 35],
+      "bbox": [440, 282, 11, 29],
+      "area": 116,
+      "centroid": [445.448, 296.103],
+      "panelPixelsExcludedFromRoi": 0,
+      "maskUse": "Candidate foreground only; excludes dim pixels below threshold. Preserve original antialiasing/coverage when editing."
+    }
+  ],
+  "widgets": {
+    "source": "page/index.layout.common.js",
+    "sha256": "c6fdf1bbef0fc86d370acfe031b24276126df5d9fe8445ebdd8a185803eacd7f",
+    "hashNormalization": "LF line endings",
+    "atDeviceSize": [466, 466],
+    "faceNudge": [6, 8],
+    "analogPivot": [316, 148],
+    "secondsRingRadius": 52,
+    "note": "Source-space boxes, nudge removed; not glyph masks. Hand image sizes and pivots are native image pixels.",
+    "items": [
+      {
+        "name": "DATE_TEXT",
+        "bbox": [94, 71, 128, 26],
+        "textSize": 22
+      },
+      {
+        "name": "WEATHER_ICON",
+        "bbox": [88, 94, 42, 34],
+        "textSize": 32
+      },
+      {
+        "name": "WEATHER_TEMP",
+        "bbox": [103, 98, 126, 26],
+        "textSize": 22
+      },
+      {
+        "name": "HOUR_HAND",
+        "bbox": [258, 90, 116, 116],
+        "asset": "hour.png",
+        "rotationPivot": [316, 148]
+      },
+      {
+        "name": "MINUTE_HAND",
+        "bbox": [258, 90, 116, 116],
+        "asset": "minute.png",
+        "rotationPivot": [316, 148]
+      },
+      {
+        "name": "SECOND_RING",
+        "bbox": [264, 96, 104, 104],
+        "lineWidth": 2
+      },
+      {
+        "name": "SECOND_HAND",
+        "bbox": [241, 73, 150, 150],
+        "asset": "second.png",
+        "rotationPivot": [316, 148]
+      },
+      {
+        "name": "CENTER_DOT",
+        "bbox": [311, 143, 10, 10]
+      },
+      {
+        "name": "DIVIDER_H",
+        "bbox": [88, 344, 294, 2]
+      },
+      {
+        "name": "DIVIDER_V",
+        "bbox": [233, 351, 2, 32]
+      },
+      {
+        "name": "TIME_GHOST",
+        "bbox": [59, 257, 350, 74],
+        "textSize": 68
+      },
+      {
+        "name": "TIME_TEXT",
+        "bbox": [59, 257, 350, 74],
+        "textSize": 68
+      },
+      {
+        "name": "DAY_TEXT",
+        "bbox": [64, 261, 72, 24],
+        "textSize": 18
+      },
+      {
+        "name": "H24_TEXT",
+        "bbox": [346, 265, 50, 20],
+        "textSize": 15
+      },
+      {
+        "name": "SEC_TEXT",
+        "bbox": [338, 292, 48, 22],
+        "textSize": 20
+      },
+      {
+        "name": "BATT_BODY",
+        "bbox": [120, 359, 26, 13],
+        "lineWidth": 2
+      },
+      {
+        "name": "BATT_TIP",
+        "bbox": [146, 362, 3, 7]
+      },
+      {
+        "name": "BATT_TEXT",
+        "bbox": [154, 354, 60, 24],
+        "textSize": 18
+      },
+      {
+        "name": "STEP_ICON",
+        "bbox": [244, 353, 34, 26],
+        "asset": "steps.png"
+      },
+      {
+        "name": "STEP_VALUE",
+        "bbox": [286, 354, 80, 24],
+        "textSize": 15
+      },
+      {
+        "name": "BATT_FILL_MAX",
+        "bbox": [122, 361, 22, 9]
+      }
+    ]
+  }
+}

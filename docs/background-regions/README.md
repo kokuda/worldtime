@@ -1,0 +1,163 @@
+# Background coordinate atlas
+
+This is the measured reference for the **restored, unmodified**
+[`background.png`](../../assets/common.r/background.png), not the rejected
+bezel-brightening treatment. It distinguishes the printed artwork from live
+widget geometry. Nothing in this atlas changes how the watchface renders.
+
+## Start here
+
+- [Coordinate tables](coordinates.md): four LCD/map panels, all 22 printed
+  labels/marks (including all twelve analog numerals), and 21 live widget boxes.
+- [Annotated overview](overview.png): source-coordinate grid, traced panel
+  outlines, text bounding boxes, and the two different analog centers.
+- [Label contact sheet](labels.png): original label crops beside their
+  individual foreground candidates, enlarged without smoothing.
+- [Machine-readable reference](regions.json): boxes, centers, edge samples,
+  measurement method, uncertainty, and SHA-256 fingerprints (raw source PNG;
+  LF-normalized layout text, so a Windows checkout does not invalidate it).
+- [Scanline masks](masks.json): complete per-panel footprints and protection
+  masks, plus individual text/mark candidates.
+- [Protected panels](protected-panels.png): white means **do not modify** during
+  a bezel/text edit. Black does **not** mean "safe to brighten everything."
+- [Label candidates](label-candidates.png): combined binary overview of the
+  measured text/mark foreground, **not a ready-made recoloring alpha mask**.
+
+![Measured regions](overview.png)
+
+## Coordinates: do not mix these three spaces
+
+1. **Source PNG:** `(0,0)` is its top-left; x increases right and y down.
+   Pixel indices are 0..465. All stored boxes are `[x,y,width,height]`, with
+   right/bottom **exclusive**. The last pixel of `[170,13,129,24]` is `(298,36)`.
+2. **Layout:** uses source-sized geometry with the whole-face nudge applied
+   by `X/Y`, not by `px/py`. At 466x466 the current nudge is **(+6,+8)**.
+   For example, the measured analog LCD center `(326,152)` appears at nominal
+   framebuffer `(332,160)`, while the widget pivot `(316,148)` is at `(322,156)`.
+3. **Actual display/screenshot:** includes that placement, circular clipping,
+   and any device-specific framebuffer offset. Do not measure a screenshot and
+   paste its coordinates directly into an edit of the source PNG.
+
+For a device of size W x H, the current layout computes:
+
+```text
+position x = round((sourceX + 6) * W / 466)
+position y = round((sourceY + 8) * H / 466)
+size w     = round(sourceWidth * W / 466)
+size h     = round(sourceHeight * H / 466)
+```
+
+The layout's native hand images are a special case: it scales their positions,
+but not the image canvases or image-space rotation pivots. The widget inventory
+is intentionally evaluated at **466x466**, not advertised as a universal
+device-coordinate conversion.
+
+The source's nominal circular crop is radius 233 at pixel-index center
+`(232.5,232.5)` (geometric pixel-edge center `(233,233)`). The black bezel merges
+with the black corners; this crop boundary is a generator convention, not a
+visually measurable label or panel edge.
+
+## What the measurements mean
+
+The PNG contains shadows, soft edges, photo halos and a few isolated pixels.
+There is no unique subpixel "true edge" in those gradients. The atlas specifies
+its measurement rule rather than presenting arbitrary rounded geometry as fact:
+
+- **Foreground threshold:** `max(R,G,B) >= 24` on the pinned source PNG.
+- **Panel footprint:** four-connected flood from a reviewed interior seed,
+  then fill each row between its first and last selected pixel. These panels
+  have horizontally convex silhouettes. This includes dark grid/land pixels
+  and enclosed holes in the map, without closing/dilating into neighboring art.
+- **Panel protection:** footprint dilated outward by a **2-source-pixel disk**.
+  Use this conservative exclusion for text edits, including the map.
+- **Text/marks:** manually reviewed individual search ROIs, intersected with
+  thresholded foreground and then stripped of every protected-panel pixel.
+  `pwr on` has an additional polygon to exclude the adjacent orange `15`.
+- **Uncertainty:** threshold sensitivity at 12, 40 and 60 is recorded for
+  panels. At 12 the analog flood incorrectly connects to nearby printed art
+  and extends to y235; that result is explicitly **not** the selected footprint.
+  The upper-left y58 fringe becomes y60/y61 at higher thresholds. The lower
+  LCD's y252 fringe becomes y253/y254. Preserve these fringes, not just the flat
+  interior.
+
+Scanlines in `masks.json` are `[y,xStart,xEnd]`, with **both x endpoints
+inclusive**. Unlike a box or a fitted circle, they follow the measured contour
+on every row. Panel masks have `footprintRuns` and `protectedRuns`; label masks
+have `foregroundRuns`. The included monochrome PNGs are 466x466, with white=1.
+
+### Important distinctions discovered here
+
+- The analog **background LCD** has bbox `[255,81,142,142]`, geometric center
+  **(326,152)** and nominal radius **71**. The existing **live pivot** is
+  **(316,148)**, not that background center. This atlas records the difference;
+  it does not move the hands or ring.
+- Printed analog numbers form a separate, larger ring. Each number has its
+  own region. A large disk/annulus around the hands is not a text mask.
+- The upper-left LCD is a curved wedge, **not** a rectangle. The lower LCD is
+  a wide curved bowl. Their bounding boxes include bezel pixels that are not
+  part of the panels.
+- The upper-left panel reaches y58; `5 ALARMS` ends at y57. A generously padded
+  header rectangle can immediately touch the LCD. The `CASIO` box is only
+  `[170,13,129,24]`, not a broad region extending down to the top-left panel.
+- The main lower LCD begins at y252. A large "analog region" crossing that
+  boundary can produce the unwanted highlight along its top edge.
+- `settings` reaches source column 465. It is already clipped at the image
+  boundary, and shifted rendering may clip more. Do not fabricate missing
+  letters/pixels by expanding beyond the source.
+- Date, temperature, weekday, digital time, seconds, `24H`, battery, steps,
+  analog hands/ring and LCD dividers are **widgets**, not static label pixels.
+  There is no separate `WORLD TIME` inscription visible in this source PNG.
+
+## Safe use for future artwork work
+
+1. Run the integrity check below before relying on any coordinate.
+2. Select a specific label ID, not a whole header rectangle or analog circle.
+3. Treat `foregroundRuns` as a **candidate** selection, not instructions to fill
+   every selected pixel with one bright color. It includes shadow/halo pixels
+   above 24 and excludes fainter ones. A solid fill would thicken strokes,
+   close counters and recreate the blown-out lettering problem.
+4. Any new color/coverage treatment must keep changes out of
+   `protected-panels.png`. For each candidate output, compare it against the
+   original and assert **zero changed protected pixels**.
+5. Preserve the original coverage/edge gradients or develop a separately
+   reviewed glyph-specific mask. Do not dilate or blur a text mask across a
+   panel. Inspect individual labels at native size and enlarged.
+6. Inspect the edited PNG before deployment. Only then verify rendering with
+   a simulator/device screenshot, using the correct coordinate conversion.
+
+Example of reading one label's exact measured candidate pixels:
+
+```js
+const masks = require("./docs/background-regions/masks.json");
+for (const [y, x0, x1] of masks.T04.foregroundRuns) {
+  for (let x = x0; x <= x1; x++) {
+    // Inspect original pixel (x,y); this is not permission to fill it white.
+  }
+}
+```
+
+## Reproduce and validate
+
+From the project root, using Node and Windows PowerShell + System.Drawing:
+
+```powershell
+node tools\measure-background.js --check
+node --test tools\measure-background.test.js
+
+# Regenerate documentation/masks only; never writes the source asset:
+node tools\measure-background.js
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\render-background-regions.ps1
+```
+
+The measurement tool reuses the PNG codec exported by
+[`blank-panels.js`](../../tools/blank-panels.js) **without invoking its
+blanking pipeline**. It refuses a changed background hash. Widget bounds are
+evaluated from the current layout at 466x466 with mocked non-geometric imports;
+changing that source invalidates `--check` until the reference is regenerated.
+
+If the background is deliberately replaced or reframed, visually review new
+seeds, text ROIs/polygons and threshold sensitivity in
+[`background-regions.spec.json`](../../tools/background-regions.spec.json)
+**before** changing its pinned hash/expected panel bounds. Re-measure, inspect
+the atlas, update this guide if necessary, and commit the matching data/images.
+Do not update the hash simply to silence the stale-reference error.

@@ -1,8 +1,10 @@
 # Watchface background generation
 
 The static face image [`assets/common.r/background.png`](../assets/common.r/background.png)
-(466×466) is **generated**, not hand-drawn. This folder holds the scripts and the
-exact recipe so it can be reproduced, re-framed, or zoomed after the fact.
+(466×466) began as a generated image and has since been refined. This folder
+holds the base recipe so it can be re-framed or zoomed after the fact.
+**The pipeline is not a byte-for-byte reproduction of the current asset**:
+subsequent cleanup, LCD recoloring and inner shadows must not be lost.
 
 The face is a photo of the Casio **AE-1200WH "World Time"** watch, cropped from a
 reference render, with its three *dynamic* LCD panels blanked to a solid lit
@@ -11,16 +13,22 @@ can be layered on top with nothing showing through.
 
 ## Source of truth
 
+- **Current artwork:** [`assets/common.r/background.png`](../assets/common.r/background.png).
+- **Current region geometry:** [background coordinate atlas](../docs/background-regions/README.md).
+  Read it before localized edits. It records the current PNG hash, traced panel
+  outlines, protected masks, every printed label/mark and the separate live
+  widget coordinates. Generator defaults and old comments are not authoritative
+  measurements of the current artwork.
+
 - **Reference render:** [`reference/casio-reference-original.png`](../reference/casio-reference-original.png)
   — 782×652, the full watch on a blue background. This is the *only* input; keep it.
 
 ## Pipeline (three steps)
 
-Run the whole thing with the orchestrator — with no arguments it reproduces the
-**current committed** `background.png`:
+Run the base recipe to a preview file, not over the committed artwork:
 
 ```powershell
-pwsh tools/generate-background.ps1
+powershell -File tools\generate-background.ps1 -Out _investigate\generated-base.png
 ```
 
 Internally that runs:
@@ -67,17 +75,35 @@ pwsh tools/generate-background.ps1 -Radius 245 -Out _investigate/preview.png
 > `page/index.layout.common.js` are measured in the same 466-space against this
 > background. If you change the crop framing (radius/centre), the panels move and
 > scale, so the DATE/WEATHER/DIAL/TIME/BATTERY/etc. widgets must be re-measured to
-> match. Reproducing the *current* framing (defaults) keeps them aligned.
+> match. Matching the crop defaults alone does not reproduce later panel-edge
+> refinements. Compare against the measured atlas before replacing any asset.
 
 ## How the parameters were derived
 
-The crop params were recovered by matching the orange text bands (**CASIO** top,
+The crop params were recovered by matching the header/footer bands (**CASIO** top,
 **10 YEAR BATTERY** bottom) between the reference and the committed
 `background.png`, then refined by a brute-force search over centre/radius that
 minimised the pixel difference on the *intact* regions (bezel, headers, map).
-Regenerating with the values above reproduces the committed asset to a mean
+At that historical stage, regenerating with those values reproduced the asset to a mean
 per-channel difference of **~2.8/255** (the residual is sub-pixel bicubic
-resampling noise on the fine ticks and text — cosmetically identical).
+resampling noise on the fine ticks and text). That historical comparison does
+not cover the subsequently recolored/shadowed current PNG.
 
 The round-mask radius (233) is the inscribed circle of the 466 display; the
 reference's silver bezel/blue background falls outside it and is blacked out.
+
+## Measure the current artwork (read-only)
+
+```powershell
+node tools\measure-background.js --check
+node --test tools\measure-background.test.js
+
+# Rebuild the reference data and annotated images, not the artwork:
+node tools\measure-background.js
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\render-background-regions.ps1
+```
+
+`background-regions.spec.json` pins the input hash and reviewed region seeds,
+ROIs and thresholds. The script writes only `docs/background-regions/` and fails
+on an unreviewed source change. `blank-panels.js` exports its existing PNG codec
+for this analysis; importing it does not run the panel-blanking CLI.

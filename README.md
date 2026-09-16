@@ -51,7 +51,8 @@ Open **Zepp app → Profile → (your watch) → Watchfaces → World Time
 | `utils/config/constants.js` | Colours, fonts, weather/day labels, and settings keys/defaults. |
 | `utils/config/device.js` | Device width/height helpers used by the layout. |
 | `assets/common.r/` | Baked `background.png`, the hand/step/weather images, `icon.png`, and the DSEG `fonts/`. |
-| `tools/` | Scripts and recipe to regenerate `background.png` from the reference render. |
+| `tools/` | Historical background recipe and read-only coordinate measurement/validation tools. |
+| `docs/background-regions/` | Measured source-image panel/text coordinates, protected masks, annotated atlas, and live-widget geometry. |
 | `AGENTS.md` | Guide for AI agents changing the face (construction model, invariants, workflow). |
 
 ## Building
@@ -88,7 +89,10 @@ process if you want to publish it.
 ## Developing / for AI agents
 
 Start with [`AGENTS.md`](AGENTS.md) — how this face is built and how to change it
-safely. Shared Zepp OS and `zeus` bridge automation guidance lives in the sibling
+safely. Before editing the background, consult the
+[background coordinate atlas](docs/background-regions/README.md); its traced
+panel outlines and individual text regions replace guessed rectangles/circles.
+Shared Zepp OS and `zeus` bridge automation guidance lives in the sibling
 `zeppagent` repo, which is the single source of truth for platform knowledge;
 record new Zepp findings there.
 

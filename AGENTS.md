@@ -2,8 +2,9 @@
 
 Orientation for an AI agent asked to change this watchface. It describes **how
 the face is built** and **how to make a change safely**, in terms of the *roles
-of the files* and the *invariants that hold them together* — not specific pixel
-coordinates (those live in code and will drift as the design evolves).
+of the files* and the *invariants that hold them together*. Widget coordinates
+live in code; measured background regions live in the
+[background coordinate atlas](docs/background-regions/README.md).
 
 > **Zepp OS knowledge lives elsewhere.** For anything about the Zepp OS / Zeus
 > platform itself — widget APIs, sensors, fonts, device quirks, `zeus` build &
@@ -26,8 +27,8 @@ The face is built from **two layers**, and almost every change touches exactly o
 
 1. **A baked static background** — `assets/common.r/background.png` (466×466).
    *All* the non-changing art (case bezel, tick ring, panel outlines, fixed
-   labels, world map, LCD cell dividers) is painted into this one image. The
-   areas that must show live data are blanked to a solid "lit LCD" colour so
+   labels and world map) is painted into this one image. The
+   areas that must show live data have a "lit LCD" fill with baked edge shadows so
    widgets layered on top read cleanly with nothing bleeding through.
    - The image is **generated from a reference photo**, not hand-drawn; the
      reproducible recipe and scripts are in [`tools/`](tools/README.md)
@@ -36,7 +37,8 @@ The face is built from **two layers**, and almost every change touches exactly o
 
 2. **Dynamic widgets drawn on top** — created in `page/index.js`. Only the
    readouts that actually change are widgets (time, seconds, date, day, analog
-   hands + centre cap, battery, steps, weather). Everything else is the image.
+   hands + centre cap, battery, steps, weather). The inner analog seconds ring
+   and lower LCD cell dividers are also widgets, not background pixels.
 
 ### Files and their roles
 
@@ -50,10 +52,21 @@ The face is built from **two layers**, and almost every change touches exactly o
 | `utils/config/device.js` | Device width/height (from `getDeviceInfo()`), used to scale the layout. |
 | `setting/index.js` | The **Zepp phone-app settings page**. Edit to add/remove a user-configurable option. |
 | `assets/common.r/` | The baked `background.png`, widget images (hands, icons), app `icon.png`, and the DSEG `fonts/`. |
-| `tools/` | Scripts + recipe to regenerate `background.png` from the reference render. |
+| `tools/` | Historical background recipe plus read-only region measurement, validation and atlas-rendering tools. |
+| `docs/background-regions/` | Hash-pinned measurements of the current background: panel scanlines, protected areas, individual text masks, widget inventory and annotated images. Read before any localized image edit. |
 | `reference/` | The source reference image(s). Do not delete — they're the only input to the background pipeline. |
 
 ### Invariants — do not break these
+
+- **Measure the current PNG, not a guessed region.** Consult
+  [`docs/background-regions/README.md`](docs/background-regions/README.md)
+  and run `node tools\measure-background.js --check` before a background edit.
+  Source-space boxes are not edit masks; use the traced outlines and protect
+  every LCD/map panel. The baked analog center differs from the live hand pivot.
+  Never use a blanket header rectangle or analog disk to recolor text. Preserve
+  glyph edge coverage; a binary foreground candidate is not a solid-fill mask.
+  Update/review the hash-pinned atlas whenever the background framing or layout
+  changes.
 
 - **Positions vs. sizes.** The layout works in a fixed **466-base coordinate
   space** and scales to the real device. It exposes *two* helper pairs:

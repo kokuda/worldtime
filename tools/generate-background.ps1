@@ -3,8 +3,8 @@
   End-to-end generator for the Casio watchface background (assets/common.r/background.png).
 
 .DESCRIPTION
-  Runs the full three-step pipeline that produced the committed background, from
-  the reference render to the final baked face:
+  Runs the historical three-step base pipeline, from the reference render to a
+  blanked face. Later cleanup, recoloring and inner shadows are not reproduced.
 
     1. CROP + SCALE   tools/crop-face.ps1
          Crop the square dial region from reference/casio-reference-original.png
@@ -19,7 +19,8 @@
          Black out everything outside the round display (radius 233 about the
          466 centre) so the corners match the physical round screen.
 
-  Running with no arguments reproduces the current committed background.
+  Running with no arguments overwrites the asset with the historical base.
+  Use -Out for inspection. See docs/background-regions for current measurements.
   Lower -Radius to zoom in and shrink the black border (stays sharp down to
   ~233; add -Sharpen below that).
 
@@ -45,8 +46,8 @@
   Keep the intermediate _raw / _blanked files under _investigate for inspection.
 
 .EXAMPLE
-  # Regenerate the current background exactly:
-  pwsh tools/generate-background.ps1
+  # Inspect the historical base without overwriting the current artwork:
+  powershell -File tools\generate-background.ps1 -Out _investigate\generated-base.png
 
 .EXAMPLE
   # Zoom in to reduce the border, preview to a temp file first:

@@ -13,8 +13,8 @@ import {
 // The background (assets/common.r/background.png) is a photo-cropped Casio
 // AE-1200WH face baked at 466x466, with its three dynamic LCD panels
 // (top-left date/weather, right analog dial, bottom digital) blanked to a
-// solid lit colour. Every coordinate below is measured in that same 466x466
-// pixel space (from the region analysis) and scaled to the device size.
+// lit colour with baked edge shadows. Background footprints and live widget
+// boxes are documented separately in docs/background-regions/README.md.
 const BASE = 466;
 const W = DEVICE_WIDTH;
 const H = DEVICE_HEIGHT;
@@ -37,7 +37,7 @@ const fwx = { font: FONT_WEATHER };
 
 export const BACKGROUND = { x: X(0), y: Y(0), w: W, h: H, src: "background.png" };
 
-// ---- Top-left date / weather panel (bbox 58,69 - 221,131) ----------------
+// ---- Top-left date / weather panel (source bbox x52 y58 w175 h79) --------
 export const DATE_TEXT = {
   x: X(94),
   y: Y(71),
@@ -75,7 +75,7 @@ export const WEATHER_TEMP = {
   ...f14,
 };
 
-// ---- Right analog dial (centre 326,158) ----------------------------------
+// ---- Right analog dial (baked centre 326,152; live pivot 316,148) ---------
 // Hands are hour.png / minute.png (116x116 SQUARE, pivot at the image centre
 // 58,58) pointing up; index.js rotates them clockwise via prop.ANGLE. A square
 // canvas with a centred pivot is required so the rotated hand never leaves its
@@ -98,11 +98,11 @@ export const MINUTE_HAND = {
   src: "minute.png",
 };
 // Analog seconds indicator, concentric with the hour/minute pivot / centre cap
-// (316,148) so it sits centred in the dial window (not the printed-art centre).
+// (316,148), which differs from the baked LCD centre (326,152).
 const DIAL_CX = 316;
 const DIAL_CY = 148;
-// The visible analog face is approximately r70. Put the seconds track's inner
-// edge one quarter of that radius inward: 70 * 0.75 ~= 52.
+// The existing track uses r52 about the live pivot; the measured baked LCD is
+// approximately r71 about its own centre. These are not concentric circles.
 const SEC_RING_R = 52;
 // A thin black circle separates the hands from the annular seconds track.
 export const SECOND_RING = {
@@ -116,8 +116,8 @@ export const SECOND_RING = {
   color: COLOR_INK,
 };
 // second.png is a 150x150 SQUARE canvas (pivot 75,75). Its 9px-wide marker
-// spans r55..r68, leaving a 3px margin from the inner ring and about 2px before
-// the nominal r70 outer ring. index.js rotates it seconds*6 (0 = 12 o'clock).
+// spans r55..r68 from the live pivot, leaving a 3px inner margin. Its distance
+// from the baked LCD edge varies with angle. Rotation is seconds*6 (0 = up).
 export const SECOND_HAND = {
   x: X(DIAL_CX - 75),
   y: Y(DIAL_CY - 75),
@@ -135,7 +135,7 @@ export const CENTER_DOT = {
   color: COLOR_INK,
 };
 
-// ---- Bottom digital panel (bbox 43,262 - 413,397) ------------------------
+// ---- Bottom digital panel (source bbox x40 y252 w384 h152) ---------------
 // Thin separators recreate the Casio cell structure blanked out of the base.
 export const DIVIDER_H = {
   x: X(88),
