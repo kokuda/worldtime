@@ -27,6 +27,11 @@ export const COLOR_LCD_LIT = 0xa3aa9c;
 export const COLOR_INK = 0x22251c;
 export const COLOR_GHOST = 0x9aa093;
 export const COLOR_LCD_DIVIDER = 0x4a564e;
+export const COLOR_SECOND_MARKER = 0x704f28;
+export const SECOND_MARKER_CANVAS = 150;
+export const SECOND_MARKER_INNER_RADIUS = 49;
+export const SECOND_MARKER_OUTER_RADIUS = 70;
+export const SECOND_MARKER_ANGLE = 5.4;
 
 // Day-of-week labels, Sunday first, matching the AE-1200WH's top row.
 export const DOW_LABELS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
@@ -81,8 +86,8 @@ export const KEY_SHOW_WEATHER = "SHOW_WEATHER";
 export const WORLD_CLOCK_LOCAL_LABEL = "LOCAL";
 export const WORLD_CLOCK_ERROR_LABEL = "CLOCK ERROR";
 export const WORLD_CITY_CHARACTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.'";
-export const WORLD_CITY_GLYPH_SIZE = 12;
-export const WORLD_CITY_GLYPH_CANVAS = 24;
+export const WORLD_CITY_GLYPH_SIZE = 16;
+export const WORLD_CITY_GLYPH_CANVAS = 32;
 export const WORLD_CITY_MAX_GLYPHS = 13;
 export const WORLD_CITY_SCROLL_SECONDS = 2;
 // Matches the effective common-asset design width of the manifest's round targets.

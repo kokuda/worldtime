@@ -1,8 +1,7 @@
 # Background coordinate atlas
 
 This is the measured reference for the **conservatively lightened**
-[`background.png`](../../assets/common.r/background.png), not the rejected
-solid-fill bezel treatment. The [tone review](tone.md) records the preserved
+[`background.png`](../../assets/common.r/background.png). The [tone review](tone.md) records the preserved
 `e1768c5` baseline, curve, comparisons and geometry revalidation.
 It distinguishes the printed artwork from live
 widget geometry. Nothing in this atlas changes how the watchface renders.
@@ -10,7 +9,7 @@ widget geometry. Nothing in this atlas changes how the watchface renders.
 ## Start here
 
 - [Coordinate tables](coordinates.md): four LCD/map panels, all 22 printed
-  labels/marks (including all twelve analog numerals), and 36 live widget boxes.
+  labels/marks (including all twelve analog numerals), and the live widget boxes.
 - [Annotated overview](overview.png): source-coordinate grid, traced panel
   outlines, text bounding boxes, and the two different analog centers.
 - [Label contact sheet](labels.png): original label crops beside their
@@ -59,16 +58,37 @@ rendered x = 6 + sourceX * 452 / 466
 rendered y = 8 + sourceY * 452 / 466
 ```
 
-The city-label curve uses this image transform and a constant radius. Its
-24px source glyph canvases are packaged at 23px; their positions and pivots
-use that actual size. The inner ring and existing hand positions are unchanged.
+The city-label curve uses this image transform and a constant radius. Glyph
+positions and pivots use the packaged canvas size, not the source canvas size.
+Current glyph, ring and hand geometry is recorded in the coordinate tables.
 The source-space center difference documented below is **not** an on-screen
 center difference after image resizing.
 
-The layout's native hand images are a special case: it scales their positions,
-but not the image canvases or image-space rotation pivots. The widget inventory
-is intentionally evaluated at **466x466**, not advertised as a universal
-device-coordinate conversion.
+### Current analog-readability geometry
+
+These values describe the finalized layout for the **466x466** target.
+The revised visuals were verified on the Active 3 Premium and approved by the
+user; the [current hardware capture](world-clock-device.png) shows the larger
+London label, smaller inner ring and ochre seconds marker.
+
+| Element | Current geometry |
+| --- | --- |
+| Inner analog ring | Radius **46px**, reduced from 52px, retaining its live centre. |
+| City glyphs | DSEG font size **16**; **32px** source canvases packaged at **31px**. |
+| City arc | Source-equivalent radius **59px**, rendered radius approximately **57.23px**, centred on the rendered background LCD; **11.5°** spacing. |
+| Visible name | **13** glyphs; `SAN FRANCISCO` remains stationary. |
+| Unsupported-character fallback | **16px** system-font label with native scrolling. |
+| Seconds-marker ink | Source radii **49..70**, angular span **5.4°**, roughly **5–7px** wide; solid reference-sampled ochre `COLOR_SECOND_MARKER = 0x704f28`. |
+| Seconds-marker image | **150px** source canvas packaged at **145px**, image-space pivot **(72,72)**, retaining the existing live hand centre. |
+
+The hour/minute hands, centre dot and static background are unchanged. The
+seconds marker replaces the previous dark 9px-wide block (source radii 55..68);
+its shape is reproduced by `tools\generate-second-marker.js`.
+
+The hour/minute hand images keep their native canvas and image-space pivots;
+the seconds marker derives its canvas and pivot from the packaged size. The
+widget inventory is intentionally evaluated at **466x466**, not advertised as
+a universal device-coordinate conversion.
 
 The source's nominal circular crop is radius 233 at pixel-index center
 `(232.5,232.5)` (geometric pixel-edge center `(233,233)`). The black bezel merges
@@ -126,7 +146,7 @@ have `foregroundRuns`. The included monochrome PNGs are 466x466, with white=1.
   letters/pixels by expanding beyond the source.
 - Date, temperature, weekday, digital time, seconds, `24H`, battery, steps,
   analog hands/ring, world city, transparent city touch target and LCD dividers
-  are **widgets**, not static label pixels. The 13 pooled city glyph canvases
+  are **widgets**, not static label pixels. The pooled city glyph canvases
   have transparent corners; their rotated ink stays inside P2 and outside the
   inner seconds ring. Short names recenter within the same lower arc, and long
   names scroll. The system-font fallback and touch square are contained in P2;

@@ -314,7 +314,7 @@ test("city glyph pivots follow one circle concentric with the outer LCD", () => 
   assert.equal(config.ASSET_DESIGN_WIDTH, Math.max(...manifest.targets.common.platforms.map(p => p.dw)));
   const arc = geometry.WORLD_CITY_ARC;
   assert.equal(arc.artworkScale, 452 / 466);
-  assert.equal(arc.glyphScale, 23 / 24);
+  assert.equal(arc.glyphScale, 31 / 32);
   assert.equal(arc.centerX, geometry.BACKGROUND.x + 326 * 452 / 466);
   assert.equal(arc.centerY, geometry.BACKGROUND.y + 152 * 452 / 466);
   for (let count = 1; count <= config.WORLD_CITY_MAX_GLYPHS; count++) {
@@ -328,6 +328,75 @@ test("city glyph pivots follow one circle concentric with the outer LCD", () => 
       assert(Math.abs(glyph.x + mirror.x + glyph.center_x + mirror.center_x - arc.centerX * 2) <= 1);
       assert.equal(glyph.y, mirror.y);
       assert.equal(glyph.angle + mirror.angle, 0);
+    }
+  }
+});
+
+test("larger city glyphs and the reference-sized ring leave a wider readable track", () => {
+  const { geometry } = watchfaceHarness();
+  const { readPNG } = require("./blank-panels");
+  const image = readPNG(path.join(root, "assets", "common.r", "city-glyphs", "77.png"));
+  const solid = [];
+  for (let y = 0; y < image.h; y++) for (let x = 0; x < image.w; x++) {
+    if (image.data[(y * image.w + x) * 4 + 3] >= 128) solid.push([x, y]);
+  }
+  const height = Math.max(...solid.map(p => p[1])) - Math.min(...solid.map(p => p[1])) + 1;
+  assert(height * geometry.WORLD_CITY_ARC.glyphScale >= 12.5, "Previous glyph height was under 10px");
+  assert.equal(geometry.SECOND_RING.w, 92);
+  assert.equal(geometry.WORLD_CITY_TEXT.text_size, 16);
+  // The widest glyph must retain separation even at the inside of the curve.
+  const width = Math.max(...solid.map(p => p[0])) - Math.min(...solid.map(p => p[0])) + 1;
+  const step = Math.abs(geometry.worldCityGlyphLayout(0, 2).angle -
+    geometry.worldCityGlyphLayout(1, 2).angle) * Math.PI / 180;
+  assert((geometry.WORLD_CITY_ARC.radius - height / 2 * geometry.WORLD_CITY_ARC.glyphScale) *
+    2 * Math.sin(step / 2) > width * geometry.WORLD_CITY_ARC.glyphScale,
+  "Larger letters must not crowd together on the inner arc");
+});
+
+test("seconds marker matches the reference ochre, slim radial shape and packaged pivot", () => {
+  const { readPNG } = require("./blank-panels");
+  const { renderSecondMarker } = require("./generate-second-marker");
+  const image = readPNG(path.join(root, "assets", "common.r", "second.png"));
+  assert.deepEqual(image, renderSecondMarker(), "Regenerate the seconds marker after config changes");
+  const { geometry } = watchfaceHarness();
+  const marker = geometry.SECOND_HAND, arc = geometry.WORLD_CITY_ARC;
+  assert.equal(marker.w, 145);
+  assert.equal(marker.h, 145);
+  assert.equal(marker.center_x, 72);
+  assert.equal(marker.center_y, 72);
+  assert.equal(marker.x + marker.center_x, geometry.SECOND_RING.x + geometry.SECOND_RING.w / 2);
+  assert.equal(marker.y + marker.center_y, geometry.SECOND_RING.y + geometry.SECOND_RING.h / 2);
+  const reference = readPNG(path.join(root, "reference", "background-final-J3.png"));
+  const sample = (133 * reference.w + 273) * 4;
+  for (let channel = 0; channel < 3; channel++) {
+    const actual = (config.COLOR_SECOND_MARKER >> ((2 - channel) * 8)) & 255;
+    assert(Math.abs(actual - reference.data[sample + channel]) <= 8, "Marker colour differs from the reference core");
+  }
+  const solid = [];
+  for (let y = 0; y < image.h; y++) for (let x = 0; x < image.w; x++) {
+    if (image.data[(y * image.w + x) * 4 + 3] >= 128) solid.push([x, y]);
+  }
+  const width = Math.max(...solid.map(p => p[0])) - Math.min(...solid.map(p => p[0])) + 1;
+  const height = Math.max(...solid.map(p => p[1])) - Math.min(...solid.map(p => p[1])) + 1;
+  assert(width >= 5 && width <= 7, "Reference marker is slimmer than the previous 9px block");
+  assert(height >= 20 && height <= 22, "Reference marker extends across the enlarged track");
+  const { measure, expandRuns } = require("./measure-background");
+  const panel = expandRuns(measure().masks.P2.footprintRuns, 466, 466);
+  for (let seconds = 0; seconds < 60; seconds++) {
+    const radians = seconds * Math.PI / 30;
+    for (let y = 0; y < image.h; y++) for (let x = 0; x < image.w; x++) {
+      if (!image.data[(y * image.w + x) * 4 + 3]) continue;
+      const dx = (x + 0.5) * marker.w / image.w - marker.center_x;
+      const dy = (y + 0.5) * marker.h / image.h - marker.center_y;
+      assert(Math.hypot(dx, dy) < marker.w / 2 - 1, "Seconds marker clips its rotation canvas");
+      assert(Math.hypot(dx, dy) > geometry.SECOND_RING.w / 2 + geometry.SECOND_RING.line_width / 2,
+        "Seconds marker crosses the inner ring");
+      const xx = marker.x + marker.center_x + dx * Math.cos(radians) - dy * Math.sin(radians);
+      const yy = marker.y + marker.center_y + dx * Math.sin(radians) + dy * Math.cos(radians);
+      const sourceX = (xx - geometry.BACKGROUND.x) / arc.artworkScale;
+      const sourceY = (yy - geometry.BACKGROUND.y) / arc.artworkScale;
+      assert.equal(panel[Math.floor(sourceY) * 466 + Math.floor(sourceX)], 1,
+        `Seconds marker leaves P2 at second ${seconds}`);
     }
   }
 });

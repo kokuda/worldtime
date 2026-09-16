@@ -8,8 +8,9 @@ subsequent cleanup, LCD recoloring and inner shadows must not be lost.
 
 The face is a photo of the Casio **AE-1200WH "World Time"** watch, cropped from a
 reference render, with its three *dynamic* LCD panels blanked to a solid lit
-colour so the live watchface widgets (drawn in [`page/index.layout.common.js`](../page/index.layout.common.js))
-can be layered on top with nothing showing through.
+colour. The current asset also includes later LCD recoloring and edge shadows.
+Live widgets are created in [`page/index.js`](../page/index.js), with geometry
+in [`page/index.layout.common.js`](../page/index.layout.common.js).
 
 ## Source of truth
 
@@ -21,7 +22,10 @@ can be layered on top with nothing showing through.
   measurements of the current artwork.
 
 - **Reference render:** [`reference/casio-reference-original.png`](../reference/casio-reference-original.png)
-  — 782×652, the full watch on a blue background. This is the *only* input; keep it.
+  — 782×652, the full watch on a blue background; input to the historical base
+  recipe. Keep it and the approved historical `reference/background-final-J3.png`.
+- **Tone baseline:** [`reference/background-pre-tone-e1768c5.png`](../reference/background-pre-tone-e1768c5.png)
+  — preserved input for the current tone processing, not an output to overwrite.
 
 ## Curved city-name glyphs
 
@@ -36,6 +40,9 @@ character set, font size, rotation-safe canvas and ink colour from
 and writes one PNG per character code under `assets/common.r/city-glyphs/`.
 These are generic letter assets, not hardcoded city names. No new dependency
 or font installation is required. Regenerate after changing font/size/colour.
+The current DSEG font size is **16**, on **32px** square source canvases
+packaged at **31px** for the 466px target. The 13-widget pool still displays
+`SAN FRANCISCO` without scrolling.
 
 Runtime images rotate and reposition on the lower analog track; the renderer
 reuses a bounded widget pool and scrolls long names one character at a time.
@@ -44,6 +51,29 @@ every supported glyph at every supported label length. They require ink to
 stay inside rendered P2 and outside the live inner ring, and require the glyph
 pivots to follow one circle concentric with the displayed LCD.
 The existing system-font label remains a fallback for unsupported characters.
+
+## Seconds marker
+
+```powershell
+node tools\generate-second-marker.js
+node --test tools\world-clock.test.js
+```
+
+The generator writes `assets/common.r/second.png` using the shared PNG codec,
+without third-party dependencies. It reads `SECOND_MARKER_*` and
+`COLOR_SECOND_MARKER` from `utils/config/constants.js`. The reference-inspired
+marker is a slim annular sector with source radii **49..70**, spanning **5.4°**
+(roughly **5–7px** wide), on a transparent **150px** canvas. Its solid ochre
+ink is **`0x704f28`**, sampled from the reference; supersampling preserves
+antialiased edge coverage. Regenerate after changing the shape or colour.
+
+At the 466px target the canvas is packaged at **145px** and uses image-space
+pivot **(72,72)**. The layout keeps the existing live hand centre. These
+readability changes do not regenerate the hour/minute hands or background.
+See the [atlas guide](../docs/background-regions/README.md) for current geometry;
+the revised dial was verified on the Active 3 Premium and approved by the user.
+The [current hardware capture](../docs/background-regions/world-clock-device.png)
+shows the larger London label, smaller inner ring and ochre marker.
 
 ## Pipeline (three steps)
 
@@ -68,10 +98,10 @@ No third-party packages (the PNG codec in `blank-panels.js` is hand-rolled).
 
 ```powershell
 # Stage 1 only -> a raw crop that still has the baked LCD text
-pwsh tools/crop-face.ps1 -Out _investigate/_raw.png
+powershell -File tools\crop-face.ps1 -Out _investigate\_raw.png
 
 # Stage 2 only -> blank the panels on an existing 466 crop (in place or to a new file)
-node tools/blank-panels.js _investigate/_raw.png _investigate/_blanked.png --debug
+node tools\blank-panels.js _investigate\_raw.png _investigate\_blanked.png --debug
 #   --debug also writes <out>.overlay.png (detected panel outlines) and
 #   <out>.regions.json (bbox / centroid / fill colour / polygon per panel)
 ```
@@ -89,8 +119,8 @@ sharp). Native 1:1 is radius **233** (a 466 px crop). So you can **zoom in from
 upscaled and softens — pass `-Sharpen 0.6` (an unsharp mask) to compensate.
 
 ```powershell
-# Preview a tighter framing to a temp file (does not touch the asset):
-pwsh tools/generate-background.ps1 -Radius 245 -Out _investigate/preview.png
+# Preview a tighter framing in the project directory (does not touch the asset):
+powershell -File tools\generate-background.ps1 -Radius 245 -Out _investigate\preview.png
 ```
 
 > **⚠ Keep the widgets in sync.** The live widget positions in

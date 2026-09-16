@@ -10,6 +10,8 @@ import {
   FONT_WEATHER,
   WORLD_CITY_GLYPH_CANVAS,
   WORLD_CITY_MAX_GLYPHS,
+  WORLD_CITY_GLYPH_SIZE,
+  SECOND_MARKER_CANVAS,
   ASSET_DESIGN_WIDTH,
 } from "../utils/config/constants";
 
@@ -100,13 +102,10 @@ export const MINUTE_HAND = {
   angle: 0,
   src: "minute.png",
 };
-// Analog seconds indicator, concentric with the hour/minute pivot / centre cap
-// (316,148), which differs from the baked LCD centre (326,152).
+// The live pivot is nearly concentric with the packaged LCD, not its source pixels.
 const DIAL_CX = 316;
 const DIAL_CY = 148;
-// The existing track uses r52 about the live pivot; the measured baked LCD is
-// approximately r71 about its own centre. These are not concentric circles.
-const SEC_RING_R = 52;
+const SEC_RING_R = 46;
 // A thin black circle separates the hands from the annular seconds track.
 export const SECOND_RING = {
   x: X(DIAL_CX - SEC_RING_R),
@@ -118,14 +117,16 @@ export const SECOND_RING = {
   line_width: Math.max(1, px(2)),
   color: COLOR_INK,
 };
-// second.png is a 150x150 SQUARE canvas (pivot 75,75). Its 9px-wide marker
-// spans r55..r68 from the live pivot, leaving a 3px inner margin. Its distance
-// from the baked LCD edge varies with angle. Rotation is seconds*6 (0 = up).
+// Match the packaged canvas and pivot, just as for the city glyphs.
+const secondCanvas = Math.floor(SECOND_MARKER_CANVAS * W / ASSET_DESIGN_WIDTH);
+const secondPivot = Math.floor(secondCanvas / 2);
 export const SECOND_HAND = {
-  x: X(DIAL_CX - 75),
-  y: Y(DIAL_CY - 75),
-  center_x: 75,
-  center_y: 75,
+  x: X(DIAL_CX) - secondPivot,
+  y: Y(DIAL_CY) - secondPivot,
+  w: secondCanvas,
+  h: secondCanvas,
+  center_x: secondPivot,
+  center_y: secondPivot,
   angle: 0,
   src: "second.png",
 };
@@ -143,7 +144,7 @@ const glyphCanvas = Math.floor(WORLD_CITY_GLYPH_CANVAS * W / ASSET_DESIGN_WIDTH)
 export const WORLD_CITY_ARC = {
   centerX: BACKGROUND.x + 326 * artworkScale,
   centerY: BACKGROUND.y + 152 * artworkScale,
-  radius: 62.5 * artworkScale,
+  radius: 59 * artworkScale,
   artworkScale,
   glyphScale: glyphCanvas / WORLD_CITY_GLYPH_CANVAS,
 };
@@ -151,10 +152,10 @@ export const WORLD_CITY_ARC = {
 // System-font fallback for names outside the segmented glyph set.
 export const WORLD_CITY_TEXT = {
   x: Math.round(WORLD_CITY_ARC.centerX - 45 * artworkScale),
-  y: BACKGROUND.y + Math.round(188 * artworkScale),
+  y: BACKGROUND.y + Math.round(185 * artworkScale),
   w: Math.floor(90 * artworkScale),
-  h: py(16),
-  text_size: px(12),
+  h: py(20),
+  text_size: px(WORLD_CITY_GLYPH_SIZE),
   align_h: hmUI.align.CENTER_H,
   align_v: hmUI.align.CENTER_V,
   text_style: hmUI.text_style.NONE,
@@ -163,7 +164,7 @@ export const WORLD_CITY_TEXT = {
 };
 
 export const worldCityGlyphLayout = (index, count) => {
-  const angle = ((count - 1) / 2 - index) * 9;
+  const angle = ((count - 1) / 2 - index) * 11.5;
   const radians = angle * Math.PI / 180;
   const ux = -Math.sin(radians), uy = Math.cos(radians);
   // Match the packaged bitmap, which Zeus resizes independently of widget positions.

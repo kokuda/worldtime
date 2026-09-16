@@ -474,19 +474,19 @@
   ],
   "widgets": {
     "source": "page/index.layout.common.js",
-    "sha256": "853d01329cc8b2ccf7e4f2c2ddc926034add7ae9fb5ab0110a0e816a1f313f9b",
+    "sha256": "535f9b1515defd4a1ae5d3c8f5853f5e1811f24b1f3b9651b4cc8b84f28a37cb",
     "hashNormalization": "LF line endings",
     "atDeviceSize": [466, 466],
     "faceNudge": [6, 8],
     "analogPivot": [316, 148],
-    "secondsRingRadius": 52,
+    "secondsRingRadius": 46,
     "renderedBackground": {
       "sourceSize": [466, 466],
       "imageSize": [452, 452],
       "origin": [6, 8],
       "sourceToImageScale": 0.9699570815450643,
       "analogCenter": [322.20600858369096, 155.43347639484978],
-      "cityLabelRadius": 60.62231759656652
+      "cityLabelRadius": 57.227467811158796
     },
     "note": "Layout boxes with nudge removed, not source-background glyph masks. Explicit image sizes take precedence over source canvas sizes. Use renderedBackground to map source artwork into the framebuffer.",
     "items": [
@@ -521,12 +521,12 @@
       },
       {
         "name": "SECOND_RING",
-        "bbox": [264, 96, 104, 104],
+        "bbox": [270, 102, 92, 92],
         "lineWidth": 2
       },
       {
         "name": "SECOND_HAND",
-        "bbox": [241, 73, 150, 150],
+        "bbox": [244, 76, 145, 145],
         "asset": "second.png",
         "rotationPivot": [316, 148],
         "angle": 0
@@ -537,99 +537,99 @@
       },
       {
         "name": "WORLD_CITY_TEXT",
-        "bbox": [273, 182, 87, 16],
-        "textSize": 12
+        "bbox": [273, 179, 87, 20],
+        "textSize": 16
       },
       {
         "name": "WORLD_CITY_GLYPHS[0]",
-        "bbox": [256, 172, 23, 23],
+        "bbox": [248, 153, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [267, 183],
-        "angle": 54
+        "rotationPivot": [263, 168],
+        "angle": 69
       },
       {
         "name": "WORLD_CITY_GLYPHS[1]",
-        "bbox": [262, 179, 23, 23],
+        "bbox": [253, 163, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [273, 190],
-        "angle": 45
+        "rotationPivot": [268, 178],
+        "angle": 57.5
       },
       {
         "name": "WORLD_CITY_GLYPHS[2]",
-        "bbox": [270, 185, 23, 23],
+        "bbox": [260, 172, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [281, 196],
-        "angle": 36
+        "rotationPivot": [275, 187],
+        "angle": 46
       },
       {
         "name": "WORLD_CITY_GLYPHS[3]",
-        "bbox": [278, 190, 23, 23],
+        "bbox": [269, 180, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [289, 201],
-        "angle": 27
+        "rotationPivot": [284, 195],
+        "angle": 34.5
       },
       {
         "name": "WORLD_CITY_GLYPHS[4]",
-        "bbox": [286, 194, 23, 23],
+        "bbox": [279, 185, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [297, 205],
-        "angle": 18
+        "rotationPivot": [294, 200],
+        "angle": 23
       },
       {
         "name": "WORLD_CITY_GLYPHS[5]",
-        "bbox": [296, 196, 23, 23],
+        "bbox": [290, 189, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [307, 207],
-        "angle": 9
+        "rotationPivot": [305, 204],
+        "angle": 11.5
       },
       {
         "name": "WORLD_CITY_GLYPHS[6]",
-        "bbox": [305, 197, 23, 23],
+        "bbox": [301, 190, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [316, 208],
+        "rotationPivot": [316, 205],
         "angle": 0
       },
       {
         "name": "WORLD_CITY_GLYPHS[7]",
-        "bbox": [315, 196, 23, 23],
+        "bbox": [313, 189, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [326, 207],
-        "angle": -9
+        "rotationPivot": [328, 204],
+        "angle": -11.5
       },
       {
         "name": "WORLD_CITY_GLYPHS[8]",
-        "bbox": [324, 194, 23, 23],
+        "bbox": [324, 185, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [335, 205],
-        "angle": -18
+        "rotationPivot": [339, 200],
+        "angle": -23
       },
       {
         "name": "WORLD_CITY_GLYPHS[9]",
-        "bbox": [333, 190, 23, 23],
+        "bbox": [334, 180, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [344, 201],
-        "angle": -27
+        "rotationPivot": [349, 195],
+        "angle": -34.5
       },
       {
         "name": "WORLD_CITY_GLYPHS[10]",
-        "bbox": [341, 185, 23, 23],
+        "bbox": [342, 172, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [352, 196],
-        "angle": -36
+        "rotationPivot": [357, 187],
+        "angle": -46
       },
       {
         "name": "WORLD_CITY_GLYPHS[11]",
-        "bbox": [348, 179, 23, 23],
+        "bbox": [349, 163, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [359, 190],
-        "angle": -45
+        "rotationPivot": [364, 178],
+        "angle": -57.5
       },
       {
         "name": "WORLD_CITY_GLYPHS[12]",
-        "bbox": [354, 172, 23, 23],
+        "bbox": [355, 153, 31, 31],
         "asset": "city-glyphs/32.png",
-        "rotationPivot": [365, 183],
-        "angle": -54
+        "rotationPivot": [370, 168],
+        "angle": -69
       },
       {
         "name": "WORLD_CITY_TAP",

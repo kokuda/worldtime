@@ -6,23 +6,27 @@ digital watch.
 
 ![World Clock city on the Active 3 Premium](docs/background-regions/world-clock-device.png)
 
-Real-watch capture showing London time on the analog dial and local digital
-time. City cycling and reported times were verified against the watch's World
-Clock app. A [simulator capture](docs/background-regions/world-clock-curved-scroll.png)
-also shows `SAN FRANCISCO` fitting fully within the curved label.
+Current approved rendering on the Active 3 Premium, showing London time on
+the analog dial and local digital time. The larger city lettering, smaller
+inner ring and slimmer ochre seconds marker were verified on the real watch
+and approved by the user. City cycling and reported times were also verified
+against the watch's World Clock app.
 
 ## Design
 
 The layout mirrors the AE-1200WH's LCD as closely as a round display allows.
 Nearly all of the face — the dark case bezel, the "CASIO / 5 ALARMS" header, the
-world map, the tick ring and curved labels around the sub-dial, and the "10 YEAR
-BATTERY / WR100M" footer — is baked into a single static background image; only
-the live readouts are drawn on top of it:
+world map, the outer tick ring and fixed curved labels around the sub-dial,
+and the "10 YEAR BATTERY / WR100M" footer — is baked into a single static
+background image. The live readouts, inner analog ring and lower LCD cell
+dividers are widgets drawn on top:
 
 - **Analog sub-dial** (right) — live hour and minute hands with a small centre
-  cap and seconds marker. Shows a configured World Clock city's time and its
-  name in curved LCD lettering along the lower seconds track. Tap the middle
-  of the dial to cycle cities.
+  cap and a slim, elongated ochre seconds marker inspired by the reference.
+  A smaller inner ring leaves more room for larger curved LCD city lettering.
+  Shows a configured World Clock city's time; tap the middle of the dial to
+  cycle cities. The hour/minute hands, centre cap and static background are
+  unchanged by these readability adjustments.
 - **Date + weather** (top-left panel) — `MON DD` with a weather icon and today's
   high temperature.
 - **Main digital time** (bottom panel) — large `HH:MM` with the 3-letter
@@ -76,7 +80,7 @@ city while running; removing it selects the first remaining city.
 | `utils/config/constants.js` | Colours, fonts, weather/day labels, and settings keys/defaults. |
 | `utils/config/device.js` | Device width/height helpers used by the layout. |
 | `assets/common.r/` | Baked `background.png`, hand/step/weather images, generated `city-glyphs/`, transparent city touch image, `icon.png`, and DSEG `fonts/`. |
-| `tools/` | Historical background recipe, conservative tone processing and coordinate measurement/validation tools. |
+| `tools/` | Historical background recipe, conservative tone processing, coordinate measurement/validation, and city-glyph/seconds-marker generators. |
 | `docs/background-regions/` | Measured source-image panel/text coordinates, protected masks, annotated atlas, and live-widget geometry. |
 | `AGENTS.md` | Guide for AI agents changing the face (construction model, invariants, workflow). |
 
@@ -85,9 +89,9 @@ city while running; removing it selects the first remaining city.
 Install dependencies and build the distributable package with the
 [Zeus CLI](https://docs.zepp.com/docs/guides/tools/cli/):
 
-```bash
+```powershell
 npm install
-zeus build        # produces dist/<appId>-World_Time-<version>.zab
+zeus build        # produces a .zab package in dist\
 ```
 
 If Zeus tries to compile the host-only scripts under `tools`, build from a
@@ -97,7 +101,7 @@ or image tools to make a build pass.
 
 Before you build for real, **register your own app** in the
 [Zepp Developer Console](https://console.zepp.com/) and replace the
-placeholder `app.appId` in `app.json` with the one it assigns you.
+project's `app.appId` in `app.json` with the one it assigns you.
 
 Side-load onto a watch in developer mode with `zeus dev`, or `zeus preview`
 for a QR-code install via the Zepp app. See
@@ -111,15 +115,14 @@ process if you want to publish it.
   bottom-right cell remains a daily **step counter**.
 - City names use uppercase DSEG LCD glyphs curved between the inner ring and
   outer LCD edge, following a circle concentric with the rendered background.
-  Up to 13 characters appear at once, so `SAN FRANCISCO` fits without scrolling;
-  longer names advance one
-  character every two seconds, including a short gap before repeating. This
+  The DSEG font size is 16; up to 13 characters appear at once, so
+  `SAN FRANCISCO` fits without scrolling. Longer names advance one character
+  every two seconds, including a short gap before repeating. This
   preserves readable lettering without squeezing the full name into the arc.
   Selecting a city restarts its name from the beginning.
 - Names containing characters outside the LCD glyph set retain the full,
-  original system-font label with native horizontal scrolling. This fallback
-  shares the hands' lower sweep area; supported LCD names do not. The dial,
-  ring, hand pivots and background are unchanged.
+  original system-font label at 16px with native horizontal scrolling. This fallback
+  shares the hands' lower sweep area; supported LCD names do not.
   The touch target is a square inside the LCD, not its entire circular perimeter.
 - If the World Clock sensor fails or returns invalid data, the analog hands
   use local time with an explicit `CLOCK ERROR` label and a diagnostic log.

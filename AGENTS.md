@@ -31,12 +31,13 @@ The face is built from **two layers**, and almost every change touches exactly o
    areas that must show live data have a "lit LCD" fill with baked edge shadows so
    widgets layered on top read cleanly with nothing bleeding through.
    - The image is **generated from a reference photo**, not hand-drawn; the
-     reproducible recipe and scripts are in [`tools/`](tools/README.md)
-     (`generate-background.ps1` and friends). Treat that as the starting point —
-     the committed PNG may have been hand-refined afterward.
+     historical base recipe and scripts are in [`tools/`](tools/README.md)
+     (`generate-background.ps1` and friends). They do not reproduce the current
+     PNG's later cleanup, recoloring and shadows. Preview their output separately;
+     preserve the current asset and pinned pre-tone baseline.
 
-2. **Dynamic widgets drawn on top** — created in `page/index.js`. Only the
-   readouts that actually change are widgets (time, seconds, date, day, analog
+2. **Widgets drawn on top** — created in `page/index.js`. These include the
+   readouts that change (time, seconds, date, day, analog
    hands + centre cap, world city, battery, steps, weather). A transparent button
    over the middle of the analog LCD cycles cities. The inner analog seconds ring
    and lower LCD cell dividers are also widgets, not background pixels.
@@ -54,7 +55,7 @@ The face is built from **two layers**, and almost every change touches exactly o
 | `utils/config/device.js` | Device width/height (from `getDeviceInfo()`), used to scale the layout. |
 | `setting/index.js` | The **Zepp phone-app settings page**. Edit to add/remove a user-configurable option. |
 | `assets/common.r/` | The baked `background.png`, widget images (hands, icons), app `icon.png`, and the DSEG `fonts/`. |
-| `tools/` | Background recipe, tone processing, region measurement/atlas tools, and DSEG city-glyph generation. |
+| `tools/` | Background recipe, tone processing, region measurement/atlas tools, and DSEG city-glyph/seconds-marker generation. |
 | `docs/background-regions/` | Hash-pinned measurements of the current background: panel scanlines, protected areas, individual text masks, widget inventory and annotated images. Read before any localized image edit. |
 | `reference/` | The source reference image(s). Do not delete — they're the only input to the background pipeline. |
 
@@ -111,6 +112,12 @@ The face is built from **two layers**, and almost every change touches exactly o
   original system-font fallback. Regenerate `assets/common.r/city-glyphs/`
   with `tools/generate-city-glyphs.ps1` after changing the LCD font, glyph size
   or ink colour. Do not bake configured city names into the background.
+- **Seconds-marker art is generated.** `tools/generate-second-marker.js` writes
+  `assets/common.r/second.png` from the centralized `SECOND_MARKER_*` constants
+  and `COLOR_SECOND_MARKER`. Regenerate after changing its shape or colour.
+  The layout derives its canvas and rotation pivot from the packaged size;
+  preserve the shared live hand centre rather than moving the marker's origin
+  independently.
 
 ## Making a change — decision guide
 

@@ -1,5 +1,10 @@
 # Conservative background tone review
 
+This records the background-only tone change reviewed on September 16, 2026,
+before the World Clock and analog-readability work. Its baseline, curve and
+pixel measurements remain the background reference; it is not a description
+of the current live-widget geometry or a current build/test report.
+
 ## Baseline and method
 
 The restored image measured in commit `e1768c5` is preserved byte-for-byte as
@@ -70,7 +75,8 @@ Thus map land/grid remain dark against the brighter light areas.
 - The dominant flat LCD color changes `#93998d → #a3aa9c`. The centralized
   `COLOR_LCD_LIT` follows it; `COLOR_GHOST` receives the same curve
   (`#8b9084 → #9aa093`) to remain faint instead of becoming a distracting dark
-  layer. Live ink, divider colors, layout and hand assets are unchanged.
+  layer. That tone-only change left live ink, divider colors, layout and hand
+  assets unchanged.
 
 ## Geometry re-review
 
@@ -90,7 +96,7 @@ were regenerated and compared with the pre-edit atlas: **identical**.
 The mask JSON and binary mask PNGs consequently need no content change.
 Panel areas remain 11,760 / 15,960 / 15,529 / 49,183; boxes, analog center
 (326,152), live pivot (316,148), all widget geometry and six unassigned residue
-pixels remain unchanged. Diagnostic sensitivity at 12/40/60 is re-measured on
+pixels were unchanged by the tone edit. Diagnostic sensitivity at 12/40/60 was re-measured on
 the new pixels, not copied from the old image.
 
 ## Reproduction and checks
@@ -106,30 +112,29 @@ baseline transform and checks every region's restrained brightness increase,
 black/near-black preservation, alpha, clipping, threshold and panel geometry.
 The atlas check verifies JSON, coordinate tables and binary masks.
 
-The focused Node suites pass **14/14**. VS Code's test runner did not discover
-these Node tests, so they were executed with the existing `node --test` runner.
-The portable Zeus installation builds the exact runtime sources successfully
-from `_investigate\tone-review\runtime` (all assets, app files, page, setting,
-utils and package files copied and byte-compared to the source).
-Running `zeus build` directly at this repository root currently fails when
-Zeus attempts to bundle the host-only `tools\measure-background.test.js`
-(`Could not resolve "./measure-background"`). No application source was changed
-to work around that packaging behavior; shared guidance is in `zeppagent`.
+At the time of this tone review, both focused Node suites passed. A
+runtime-only staging copy built successfully with Zeus; it excluded the
+host-only image tools and tests that Zeus otherwise attempted to bundle.
+Use the commands above for current tone/atlas validation and the sibling
+`zeppagent` guide for current build, staging and deployment instructions.
 
-The final runtime was loaded with `zeus dev -t "Amazfit T-Rex 3 Pro (44mm)"`
-and captured through the simulator bridge. The **466x466** framebuffer was
+The tone-review runtime was captured through the simulator bridge. The
+**466x466** framebuffer was
 inspected: live dark digits/hands remain readable, ghosts remain faint, the
 static artwork is restrained, and no panel/text edge is newly filled or moved.
 The simulator stand-in is not a physical Active 3 Premium; no real-watch
-brightness or centering verification was available. The existing whole-face
+brightness or centering verification was available for that tone review.
+The existing whole-face
 nudge/clipping was not retuned from this simulator image.
 
-![Final simulator screenshot, not a hardware capture](tone-simulator.png)
+The obsolete simulator UI capture has been removed. Later World Clock
+[hardware verification](world-clock-device.png) is documented in the
+[project README](../../README.md); it does not retroactively establish a
+hardware before/after tone comparison.
 
-Persistent validation artifacts:
+Retained validation artifacts:
 
-- Native baseline/final comparison: `docs\background-regions\tone-comparison.png`.
-- Enlarged geometry and lettering: `overview.png` and `labels.png` in this folder.
-- Final simulator framebuffer: `docs\background-regions\tone-simulator.png`.
-- Production package: `dist\1123983-worldtime-1.0.0-20260916134121.zab`.
-- Build/dev/bridge logs: `_investigate\tone-review` (local, not committed).
+- [Native baseline/final comparison](tone-comparison.png).
+- [Per-region tone measurements](tone.json).
+- [Current enlarged geometry](overview.png) and [lettering](labels.png).
+- [Preserved pre-tone baseline](../../reference/background-pre-tone-e1768c5.png).
