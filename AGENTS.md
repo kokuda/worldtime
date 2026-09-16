@@ -49,7 +49,7 @@ The face is built from **two layers**, and almost every change touches exactly o
 | `page/index.js` | **Behaviour**: creates the widgets once, then a 1 s timer updates them. Edit to change *what a readout shows* or *how often it refreshes*, or to add/remove a widget. |
 | `page/index.layout.common.js` | **Geometry**: every widget's position/size, plus the coordinate helpers. Edit to *move or resize* a readout. |
 | `page/index.r.layout.js` | Per-target (round) layout entry; just re-exports the common layout. Rarely edited. |
-| `utils/world-clock.js` | Validates configured World Clock cities, preserves/cycles selection, and computes timed LCD-name frames. Pure logic; tested with the host Node runner. |
+| `utils/world-clock.js` | Handles the firmware's World Clock method mismatch, validates configured cities, preserves/cycles selection, and computes timed LCD-name frames. Tested with the host Node runner and mocked sensors. |
 | `utils/config/constants.js` | **Single source of truth** for colours, fonts, weather text/glyph maps, day labels, and settings keys. Edit to restyle or relabel. |
 | `utils/config/device.js` | Device width/height (from `getDeviceInfo()`), used to scale the layout. |
 | `setting/index.js` | The **Zepp phone-app settings page**. Edit to add/remove a user-configurable option. |

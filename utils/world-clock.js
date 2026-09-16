@@ -19,6 +19,16 @@ export function isClockInteger(value, min, max) {
   return typeof value === "number" && value >= min && value <= max && Math.floor(value) === value;
 }
 
+function readWorldClockInfo(sensor, index) {
+  const native = sensor.instance;
+  // Active 3 Premium's wrapper calls a missing getWorldClockCountInfo method.
+  if (native && typeof native.getWorldClockCountInfo !== "function" &&
+      typeof native.getWorldClockInfo === "function") {
+    return native.getWorldClockInfo(index);
+  }
+  return sensor.getInfo(index);
+}
+
 export class WorldClockSelection {
   constructor() {
     this.selectedKey = null;
@@ -36,7 +46,7 @@ export class WorldClockSelection {
 
     const cities = [];
     for (let index = 0; index < count; index++) {
-      const info = sensor.getInfo(index);
+      const info = readWorldClockInfo(sensor, index);
       if (!info || typeof info.city !== "string" || !info.city.trim() ||
           !isClockInteger(info.hour, 0, 23) || !isClockInteger(info.minute, 0, 59)) {
         throw new Error(`WorldClock returned invalid city data at index ${index}`);

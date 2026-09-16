@@ -4,11 +4,12 @@ A [Zepp OS](https://docs.zepp.com/) watchface for the **Amazfit Active 3 Premium
 (466×466 round AMOLED), styled after the **Casio AE-1200WH "World Time"**
 digital watch.
 
-![Curved LCD label with a simulated World Clock city](docs/background-regions/world-clock-curved-simulator.png)
+![World Clock city on the Active 3 Premium](docs/background-regions/world-clock-device.png)
 
-UI test capture with simulated city data; actual city synchronization still
-requires hardware validation. [A later capture](docs/background-regions/world-clock-curved-scroll.png)
-shows `SAN FRANCISCO` remaining fully visible while the seconds advance.
+Real-watch capture showing London time on the analog dial and local digital
+time. City cycling and reported times were verified against the watch's World
+Clock app. A [simulator capture](docs/background-regions/world-clock-curved-scroll.png)
+also shows `SAN FRANCISCO` fitting fully within the curved label.
 
 ## Design
 
@@ -70,7 +71,7 @@ city while running; removing it selects the first remaining city.
 | `page/index.js` | Watchface behaviour: creates the widgets, then updates the time/date/day/seconds and analog hands every second, refreshing battery, steps, and weather on their own cadences. |
 | `page/index.layout.common.js` | Proportional widget geometry (position/size), shared across the round targets. |
 | `page/index.r.layout.js` | Round-target layout entry point (re-exports the common layout). |
-| `utils/world-clock.js` | Validates World Clock data, tracks/cycles the selected city, and selects scrolling LCD frames. |
+| `utils/world-clock.js` | Handles the firmware's World Clock method mismatch, validates city data, tracks/cycles the selected city, and selects scrolling LCD frames. |
 | `setting/index.js` | Zepp-app settings page (the weather toggle). |
 | `utils/config/constants.js` | Colours, fonts, weather/day labels, and settings keys/defaults. |
 | `utils/config/device.js` | Device width/height helpers used by the layout. |
@@ -124,9 +125,12 @@ process if you want to publish it.
   use local time with an explicit `CLOCK ERROR` label and a diagnostic log.
   No hardcoded cities or guessed timezone offsets are substituted. Seconds follow
   the watch's local seconds; city hours/minutes come directly from World Clock.
-- Actual city synchronization and timezone/DST behavior require a real-watch
-  check. The current simulator cannot construct its World Clock sensor; unit
-  tests and isolated simulated-city UI tests do not prove hardware data access.
+- A compatibility read handles the World Clock method mismatch observed on
+  Active 3 Premium firmware. Hardware verification confirmed access to the six
+  configured cities, tap-to-cycle, matching World Clock times, and advancing
+  seconds. Timezone/DST transitions still need separate verification. The
+  current simulator cannot construct its World Clock sensor, so isolated
+  simulated-city tests only validate UI behavior.
 - Weather uses `@zos/sensor`'s `Weather` class, which reads data the Zepp app
   already syncs to the watch from your phone's location — no extra setup. The
   step count uses the on-device step sensor (declared in `app.json`

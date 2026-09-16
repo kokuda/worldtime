@@ -19,6 +19,57 @@ const entries = () => [
   city("Tokyo", "TYO", 15, 30)
 ];
 const sensor = list => ({ getCount: () => list.length, getInfo: i => list[i] });
+const firmwareSensor = list => ({
+  instance: {
+    list,
+    getWorldClockInfo(index) { return this.list[index]; }
+  },
+  getCount() { return this.instance.list.length; },
+  getInfo(index) { return this.instance.getWorldClockCountInfo(index); }
+});
+
+test("firmware method mismatch reads native cities with the correct receiver and cycles", () => {
+  const list = entries(), data = firmwareSensor(list), selection = new WorldClockSelection();
+  assert.throws(() => data.getInfo(0), /not a function/);
+  assert.equal(selection.read(data).key, "SFO");
+  assert.equal(selection.read(data, true).key, "KTM");
+  list[1].minute = 46;
+  assert.equal(selection.read(data).minute, 46);
+  list.reverse();
+  assert.equal(selection.read(data).key, "KTM");
+  assert.equal(selection.read(data, true).key, "SFO");
+  assert.equal(selection.read(data, true).key, "TYO");
+});
+
+test("native compatibility reads retain validation, explicit errors and empty-list behavior", () => {
+  const list = entries(), data = firmwareSensor(list), selection = new WorldClockSelection();
+  selection.read(data);
+  list[1] = city("bad", "BAD", 24, 0);
+  assert.throws(() => selection.read(data, true), /invalid city data/);
+  assert.equal(selection.selectedKey, "SFO");
+  list.length = 0;
+  assert.equal(selection.read(data), null);
+  assert.equal(selection.selectedKey, null);
+  list.push(entries()[0]);
+  data.instance.getWorldClockInfo = () => { throw new Error("native read failed"); };
+  assert.throws(() => selection.read(data), /native read failed/);
+  data.instance.getWorldClockInfo = index => list[index];
+  assert.equal(selection.read(data).key, "SFO");
+});
+
+test("normal wrappers stay authoritative and unrelated API errors are not hidden", () => {
+  const data = sensor(entries()), selection = new WorldClockSelection();
+  data.instance = {
+    getWorldClockCountInfo() { throw new Error("not called directly"); },
+    getWorldClockInfo() { throw new Error("not called directly"); }
+  };
+  assert.equal(selection.read(data).key, "SFO");
+  data.getInfo = () => { throw new Error("wrapper failed"); };
+  for (const native of [data.instance, {}, null, undefined]) {
+    data.instance = native;
+    assert.throws(() => selection.read(data), /wrapper failed/);
+  }
+});
 
 test("cycles only configured cities, wraps, and does not advance on ticks", () => {
   const selection = new WorldClockSelection(), data = sensor(entries());
@@ -83,7 +134,7 @@ test("malformed reads throw without changing the current selection; later reads 
   assert.equal(selection.read(data).key, "SFO");
 });
 
-function watchfaceHarness(list = entries(), separateReceivers = false) {
+function watchfaceHarness(list = entries(), separateReceivers = false, nativeClock = false) {
   let face, interval, stopped = false, destroyed = false;
   const logs = [], widgets = [], angles = [];
   const layout = fs.readFileSync(path.join(root, "page", "index.layout.common.js"), "utf8");
@@ -107,6 +158,9 @@ function watchfaceHarness(list = entries(), separateReceivers = false) {
     .replace(/export /g, "") + `\n;({ ${exports.join(",")} });`,
   { hmUI, DEVICE_WIDTH: 466, DEVICE_HEIGHT: 466, ...values });
   class Clock {
+    constructor() {
+      if (nativeClock) Object.assign(this, firmwareSensor(list));
+    }
     getCount() { return list.length; }
     getInfo(i) { return list[i]; }
     destroy() { destroyed = true; }
@@ -182,6 +236,26 @@ test("city state survives separate lifecycle and method receivers", () => {
   h.face.build();
   assert.equal(h.face.worldClockState.label, "San Francisco");
   assert.equal(h.face.w.worldCity.updates.length, 1);
+});
+
+test("firmware compatibility supports face taps, error recovery and sensor cleanup", () => {
+  const h = watchfaceHarness(entries(), true, true);
+  assert.equal(h.face.worldClockState.label, "San Francisco");
+  h.face.w.worldCityTap.props.click_func();
+  assert.equal(h.face.worldClockState.label, "Kathmandu");
+  assert.equal(h.face.w.hourHand.updates.at(-1).value, 22.5);
+  assert.equal(h.face.w.minuteHand.updates.at(-1).value, 270);
+  h.list[1].hour = NaN;
+  h.tick();
+  assert.equal(h.face.worldClockState.label, "CLOCK ERROR");
+  h.list[1].hour = 13;
+  h.tick();
+  assert.equal(h.face.worldClockState.label, "Kathmandu");
+  assert.equal(h.face.w.hourHand.updates.at(-1).value, 52.5);
+  assert(h.logs.includes("world clock recovered"));
+  h.face.onDestroy();
+  assert(h.stopped());
+  assert(h.destroyed());
 });
 
 test("LCD frame uppercases supported names and scrolls the complete long name with a gap", () => {
