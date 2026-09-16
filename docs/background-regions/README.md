@@ -1,8 +1,10 @@
 # Background coordinate atlas
 
-This is the measured reference for the **restored, unmodified**
+This is the measured reference for the **conservatively lightened**
 [`background.png`](../../assets/common.r/background.png), not the rejected
-bezel-brightening treatment. It distinguishes the printed artwork from live
+solid-fill bezel treatment. The [tone review](tone.md) records the preserved
+`e1768c5` baseline, curve, comparisons and geometry revalidation.
+It distinguishes the printed artwork from live
 widget geometry. Nothing in this atlas changes how the watchface renders.
 
 ## Start here
@@ -63,7 +65,9 @@ The PNG contains shadows, soft edges, photo halos and a few isolated pixels.
 There is no unique subpixel "true edge" in those gradients. The atlas specifies
 its measurement rule rather than presenting arbitrary rounded geometry as fact:
 
-- **Foreground threshold:** `max(R,G,B) >= 24` on the pinned source PNG.
+- **Foreground threshold:** `max(R,G,B) >= 25` on the pinned source PNG.
+  This maps exactly to >=24 before the tone curve; every footprint, protected
+  scanline and label candidate remains identical to the reviewed baseline.
 - **Panel footprint:** four-connected flood from a reviewed interior seed,
   then fill each row between its first and last selected pixel. These panels
   have horizontally convex silhouettes. This includes dark grid/land pixels
@@ -114,9 +118,9 @@ have `foregroundRuns`. The included monochrome PNGs are 466x466, with white=1.
 2. Select a specific label ID, not a whole header rectangle or analog circle.
 3. Treat `foregroundRuns` as a **candidate** selection, not instructions to fill
    every selected pixel with one bright color. It includes shadow/halo pixels
-   above 24 and excludes fainter ones. A solid fill would thicken strokes,
+   at or above 25 and excludes fainter ones. A solid fill would thicken strokes,
    close counters and recreate the blown-out lettering problem.
-4. Any new color/coverage treatment must keep changes out of
+4. A **localized bezel/text** color/coverage treatment must keep changes out of
    `protected-panels.png`. For each candidate output, compare it against the
    original and assert **zero changed protected pixels**.
 5. Preserve the original coverage/edge gradients or develop a separately
@@ -124,6 +128,12 @@ have `foregroundRuns`. The included monochrome PNGs are 466x466, with white=1.
    panel. Inspect individual labels at native size and enlarged.
 6. Inspect the edited PNG before deployment. Only then verify rendering with
    a simulator/device screenshot, using the correct coordinate conversion.
+
+The current globally applied tone curve is deliberately different from a
+localized text edit: LCD/map pixels are meant to brighten too. It uses **no
+spatial mask**, preserves original RGB ratios before 8-bit rounding, and leaves
+black and near-black pixels unchanged. For this workflow validate the tone
+invariants and re-measure all geometry instead of asserting unchanged panels.
 
 Example of reading one label's exact measured candidate pixels:
 
@@ -143,6 +153,7 @@ From the project root, using Node and Windows PowerShell + System.Drawing:
 ```powershell
 node tools\measure-background.js --check
 node --test tools\measure-background.test.js
+node --test tools\lighten-background.test.js
 
 # Regenerate documentation/masks only; never writes the source asset:
 node tools\measure-background.js

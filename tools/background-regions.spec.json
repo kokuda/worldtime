@@ -1,8 +1,8 @@
 {
-  "sourceSha256": "9d980a0f66226c16868787084f9ecfba25dbb7a12a44becf8b12ca6e11957191",
+  "sourceSha256": "3af90005264cf72d8722ad3bcde93c432bd146bd911f37a57f8a920377a81ce7",
   "width": 466,
   "height": 466,
-  "foregroundThreshold": 24,
+  "foregroundThreshold": 25,
   "panelProtectionMargin": 2,
   "panels": [
     {"id":"P1","name":"Upper-left date/weather LCD","seed":[150,100],"expectedBounds":[52,58,175,79]},

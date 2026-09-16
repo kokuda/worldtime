@@ -85,7 +85,7 @@ try {
       } finally { $pen.Dispose() }
     }
     $g.DrawString('Cyan cross: baked dial (326,152). Red cross: live pivot (316,148).', $font, $white, 20, 1150)
-    $g.DrawString('Panel outlines: threshold-24 scanlines. Pale boxes: printed text/marks.', $small, $gray, 20, 1178)
+    $g.DrawString("Panel outlines: $($atlas.method.foreground). Pale boxes: printed text/marks.", $small, $gray, 20, 1178)
     $canvas.Save((Join-Path $AtlasDir 'overview.png'), [System.Drawing.Imaging.ImageFormat]::Png)
   } finally { $g.Dispose(); $canvas.Dispose() }
 
@@ -103,8 +103,8 @@ try {
   $g = [System.Drawing.Graphics]::FromImage($canvas)
   try {
     $g.Clear([System.Drawing.Color]::FromArgb(24, 27, 32)); Set-PixelRendering $g
-    $g.DrawString('PRINTED LABELS / MARKS - original | candidate mask (2x, no smoothing)', $title, $white, 15, 10)
-    $g.DrawString('White mask pixels are threshold >=24; not a solid-fill or antialiasing mask.', $font, $gray, 15, 40)
+    $g.DrawString('PRINTED LABELS / MARKS - current art | candidate mask (2x, no smoothing)', $title, $white, 15, 10)
+    $g.DrawString("White mask pixels: $($atlas.method.foreground); not a solid-fill or antialiasing mask.", $font, $gray, 15, 40)
     $y = 70
     for ($row = 0; $row -lt $rowHeights.Count; $row++) {
       for ($col = 0; $col -lt $cols; $col++) {

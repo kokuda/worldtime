@@ -107,3 +107,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\render-background-regi
 ROIs and thresholds. The script writes only `docs/background-regions/` and fails
 on an unreviewed source change. `blank-panels.js` exports its existing PNG codec
 for this analysis; importing it does not run the panel-blanking CLI.
+
+## Conservative lightening (current artwork)
+
+`lighten-background.js` applies a smooth, common RGB multiplier directly to
+every original pixel of the hash-pinned
+`reference\background-pre-tone-e1768c5.png`. It never reruns the historical
+blanking pipeline, changes geometry, or uses spatial masks. Strength **0.45**
+was chosen after native/enlarged comparisons; the multiplier peaks at 1.1125.
+Black and near-black pixels are unchanged, and alpha is copied verbatim.
+
+```powershell
+node tools\lighten-background.js _investigate\candidate.png
+node --test tools\lighten-background.test.js tools\measure-background.test.js
+```
+
+The command writes a PNG and adjacent `.tone.json` measurements using the
+current atlas runs (measurement only, not processing masks). It always starts
+from the preserved baseline, so repeat runs cannot compound the adjustment.
+After reviewing a deliberate asset update, regenerate/review the atlas and
+move the final tone report to `docs\background-regions\tone.json`.
+See [tone review](../docs/background-regions/tone.md) for the exact curve,
+threshold mapping, all-region measurements and visual validation.

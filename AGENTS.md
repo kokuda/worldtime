@@ -52,7 +52,7 @@ The face is built from **two layers**, and almost every change touches exactly o
 | `utils/config/device.js` | Device width/height (from `getDeviceInfo()`), used to scale the layout. |
 | `setting/index.js` | The **Zepp phone-app settings page**. Edit to add/remove a user-configurable option. |
 | `assets/common.r/` | The baked `background.png`, widget images (hands, icons), app `icon.png`, and the DSEG `fonts/`. |
-| `tools/` | Historical background recipe plus read-only region measurement, validation and atlas-rendering tools. |
+| `tools/` | Historical background recipe, conservative baseline-pinned tone processing, and read-only region measurement/atlas tools. |
 | `docs/background-regions/` | Hash-pinned measurements of the current background: panel scanlines, protected areas, individual text masks, widget inventory and annotated images. Read before any localized image edit. |
 | `reference/` | The source reference image(s). Do not delete — they're the only input to the background pipeline. |
 
@@ -62,10 +62,13 @@ The face is built from **two layers**, and almost every change touches exactly o
   [`docs/background-regions/README.md`](docs/background-regions/README.md)
   and run `node tools\measure-background.js --check` before a background edit.
   Source-space boxes are not edit masks; use the traced outlines and protect
-  every LCD/map panel. The baked analog center differs from the live hand pivot.
+  every LCD/map panel during localized text edits. An explicitly global tonal
+  change instead uses the baseline-pinned `lighten-background.js` curve without
+  spatial masks; verify black/alpha and re-measure every region (see atlas tone
+  review). The baked analog center differs from the live hand pivot.
   Never use a blanket header rectangle or analog disk to recolor text. Preserve
   glyph edge coverage; a binary foreground candidate is not a solid-fill mask.
-  Update/review the hash-pinned atlas whenever the background framing or layout
+  Update/review the hash-pinned atlas whenever the background pixels or layout
   changes.
 
 - **Positions vs. sizes.** The layout works in a fixed **466-base coordinate

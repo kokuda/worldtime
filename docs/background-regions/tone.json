@@ -1,0 +1,203 @@
+{
+  "baselineSha256": "9d980a0f66226c16868787084f9ecfba25dbb7a12a44becf8b12ca6e11957191",
+  "outputSha256": "3af90005264cf72d8722ad3bcde93c432bd146bd911f37a57f8a920377a81ce7",
+  "strength": 0.45,
+  "dimensions": [
+    466,
+    466
+  ],
+  "blackPixels": 2,
+  "changedBlackPixels": 0,
+  "nearBlackDefinition": "max(R,G,B) <= 16",
+  "nearBlackPixels": 111914,
+  "changedNearBlackPixels": 0,
+  "changedAlphaPixels": 0,
+  "changedPixels": 105188,
+  "darkenedChannels": 0,
+  "newlyClippedChannels": 0,
+  "brightnessMetric": "Mean encoded RGB luma, 0.2126 R + 0.7152 G + 0.0722 B (0..255), not linear luminance",
+  "regions": [
+    {
+      "id": "P1",
+      "pixels": 11760,
+      "before": 136.155,
+      "after": 151.094,
+      "increasePercent": 10.97
+    },
+    {
+      "id": "P2",
+      "pixels": 15960,
+      "before": 143.994,
+      "after": 159.873,
+      "increasePercent": 11.03
+    },
+    {
+      "id": "P3",
+      "pixels": 15529,
+      "before": 98.462,
+      "after": 108.614,
+      "increasePercent": 10.31
+    },
+    {
+      "id": "P4",
+      "pixels": 49183,
+      "before": 144.644,
+      "after": 160.565,
+      "increasePercent": 11.01
+    },
+    {
+      "id": "T01",
+      "pixels": 2356,
+      "before": 121.71,
+      "after": 133.383,
+      "increasePercent": 9.59
+    },
+    {
+      "id": "T02",
+      "pixels": 1460,
+      "before": 53.887,
+      "after": 59.416,
+      "increasePercent": 10.26
+    },
+    {
+      "id": "T03",
+      "pixels": 1504,
+      "before": 73.98,
+      "after": 81.077,
+      "increasePercent": 9.59
+    },
+    {
+      "id": "T04",
+      "pixels": 375,
+      "before": 69.967,
+      "after": 76.45,
+      "increasePercent": 9.27
+    },
+    {
+      "id": "T05",
+      "pixels": 821,
+      "before": 71.243,
+      "after": 77.945,
+      "increasePercent": 9.41
+    },
+    {
+      "id": "T06",
+      "pixels": 390,
+      "before": 62.278,
+      "after": 67.685,
+      "increasePercent": 8.68
+    },
+    {
+      "id": "T07",
+      "pixels": 1526,
+      "before": 49.277,
+      "after": 54.206,
+      "increasePercent": 10
+    },
+    {
+      "id": "T08",
+      "pixels": 1695,
+      "before": 90.829,
+      "after": 100.06,
+      "increasePercent": 10.16
+    },
+    {
+      "id": "T09",
+      "pixels": 246,
+      "before": 44.006,
+      "after": 48.128,
+      "increasePercent": 9.37
+    },
+    {
+      "id": "T10",
+      "pixels": 197,
+      "before": 78.088,
+      "after": 85.775,
+      "increasePercent": 9.84
+    },
+    {
+      "id": "T11",
+      "pixels": 158,
+      "before": 78.507,
+      "after": 86.248,
+      "increasePercent": 9.86
+    },
+    {
+      "id": "T12",
+      "pixels": 171,
+      "before": 40.823,
+      "after": 44.415,
+      "increasePercent": 8.8
+    },
+    {
+      "id": "T13",
+      "pixels": 193,
+      "before": 77.902,
+      "after": 85.542,
+      "increasePercent": 9.81
+    },
+    {
+      "id": "T14",
+      "pixels": 197,
+      "before": 74.807,
+      "after": 82.07,
+      "increasePercent": 9.71
+    },
+    {
+      "id": "T15",
+      "pixels": 199,
+      "before": 43.84,
+      "after": 47.807,
+      "increasePercent": 9.05
+    },
+    {
+      "id": "T16",
+      "pixels": 191,
+      "before": 75.919,
+      "after": 83.339,
+      "increasePercent": 9.77
+    },
+    {
+      "id": "T17",
+      "pixels": 177,
+      "before": 82.589,
+      "after": 90.866,
+      "increasePercent": 10.02
+    },
+    {
+      "id": "T18",
+      "pixels": 206,
+      "before": 43.671,
+      "after": 47.711,
+      "increasePercent": 9.25
+    },
+    {
+      "id": "T19",
+      "pixels": 202,
+      "before": 75.971,
+      "after": 83.426,
+      "increasePercent": 9.81
+    },
+    {
+      "id": "T20",
+      "pixels": 204,
+      "before": 73.769,
+      "after": 80.865,
+      "increasePercent": 9.62
+    },
+    {
+      "id": "T21",
+      "pixels": 114,
+      "before": 70.443,
+      "after": 76.992,
+      "increasePercent": 9.3
+    },
+    {
+      "id": "T22",
+      "pixels": 116,
+      "before": 67.172,
+      "after": 73.259,
+      "increasePercent": 9.06
+    }
+  ]
+}

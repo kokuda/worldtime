@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const os = require("node:os");
 const { execFileSync } = require("node:child_process");
 const {
   bounds, flood, scanlines, fillRows, dilate, intersects, inPolygon,
@@ -66,7 +65,8 @@ test("pwr on polygon excludes the neighboring 15", () => {
 test("existing PNG codec can be imported without blanking the asset", () => {
   const source = path.join(root, "assets", "common.r", "background.png");
   const original = fs.readFileSync(source);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "worldtime-regions-codec-"));
+  const dir = path.join(root, "_investigate", `regions-codec-${process.pid}`);
+  fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "roundtrip.png");
   try {
     const image = readPNG(source);

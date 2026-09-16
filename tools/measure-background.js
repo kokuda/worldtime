@@ -323,8 +323,8 @@ Do not use the live pivot or the printed-number ring to select the LCD.
 
 ## Baked text and marks
 
-Boxes tightly enclose the selected foreground pixels at max(R,G,B) >= 24,
-after panel protection. Faint halos below 24 are excluded.
+Boxes tightly enclose the selected foreground pixels at ${reference.method.foreground},
+after panel protection. Fainter halos are excluded.
 Full original crops and individual candidate masks: [labels.png](labels.png).
 The \`pwr on\` ROI uses a polygon to avoid including the nearby printed 15.
 
@@ -360,7 +360,7 @@ ${reference.unassignedForeground.area} above-threshold pixels remain in
 ${reference.unassignedForeground.components.length} small components:
 ${reference.unassignedForeground.components.map(c => `${bbox(c.bbox)} (${c.area} pixels)`).join("; ")}.
 These are isolated lower-panel edge residue, not another text label.
-They remain untouched. Complete details and edge-threshold sensitivity are in
+They are not separate editing targets. Complete details and edge-threshold sensitivity are in
 [regions.json](regions.json).
 `;
 }

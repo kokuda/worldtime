@@ -4,7 +4,7 @@ A [Zepp OS](https://docs.zepp.com/) watchface for the **Amazfit Active 3 Premium
 (466×466 round AMOLED), styled after the **Casio AE-1200WH "World Time"**
 digital watch.
 
-![preview](docs/screenshots/preview.png)
+![Simulator preview](docs/background-regions/tone-simulator.png)
 
 ## Design
 
@@ -30,6 +30,13 @@ and the DSEG LCD fonts are centralized in `utils/config/constants.js` if you wan
 to tweak the look (e.g. an inverted/dark palette that's kinder to AMOLED battery
 life).
 
+The background uses a restrained, black-preserving tone curve: LCD/map regions
+are about 10–11% brighter and printed lettering about 9–10% brighter in mean
+encoded luma. Shadows, orange/silver hues and soft edges remain intact; the
+ghost segments track the lighter LCD while live ink stays dark. See the
+[measured tone review](docs/background-regions/tone.md) for the reproducible
+recipe and preserved baseline.
+
 ## Configuration
 
 Open **Zepp app → Profile → (your watch) → Watchfaces → World Time
@@ -51,7 +58,7 @@ Open **Zepp app → Profile → (your watch) → Watchfaces → World Time
 | `utils/config/constants.js` | Colours, fonts, weather/day labels, and settings keys/defaults. |
 | `utils/config/device.js` | Device width/height helpers used by the layout. |
 | `assets/common.r/` | Baked `background.png`, the hand/step/weather images, `icon.png`, and the DSEG `fonts/`. |
-| `tools/` | Historical background recipe and read-only coordinate measurement/validation tools. |
+| `tools/` | Historical background recipe, conservative tone processing and coordinate measurement/validation tools. |
 | `docs/background-regions/` | Measured source-image panel/text coordinates, protected masks, annotated atlas, and live-widget geometry. |
 | `AGENTS.md` | Guide for AI agents changing the face (construction model, invariants, workflow). |
 
@@ -64,6 +71,11 @@ Install dependencies and build the distributable package with the
 npm install
 zeus build        # produces dist/<appId>-World_Time-<version>.zab
 ```
+
+If Zeus tries to compile the host-only scripts under `tools`, build from a
+runtime-only staging copy instead; see the [tone validation notes](docs/background-regions/tone.md)
+and the sibling `zeppagent` deployment guide. Do not remove the measured atlas
+or image tools to make a build pass.
 
 Before you build for real, **register your own app** in the
 [Zepp Developer Console](https://console.zepp.com/) and replace the

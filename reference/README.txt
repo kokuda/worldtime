@@ -4,7 +4,14 @@ casio-reference-original.png
   Original photorealistic reference image provided by the user (782 x 652).
 
 background-final-J3.png
-  Approved static background (copy of assets/common.r/background.png).
+  Historical approved static background (not the current asset).
   Crop of casio-reference-original.png: center (384,325), radius 262 source px,
   scaled to 466x466, outside the display circle filled black.
   Keep this to revert assets/common.r/background.png if needed.
+
+background-pre-tone-e1768c5.png
+  Exact restored background from atlas commit e1768c5, before the modest
+  global contrast improvement. This is the pinned input for
+  tools\lighten-background.js, never an output to overwrite.
+  SHA-256: 9d980a0f66226c16868787084f9ecfba25dbb7a12a44becf8b12ca6e11957191
+  See docs\background-regions\tone.md for the chosen curve and measurements.
