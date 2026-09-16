@@ -101,9 +101,10 @@ export const MINUTE_HAND = {
 // (316,148) so it sits centred in the dial window (not the printed-art centre).
 const DIAL_CX = 316;
 const DIAL_CY = 148;
-const SEC_RING_R = 62; // thin inner ring, just inside the lit dial edge (~70)
-// A thin black circle drawn just inside the outer ring, leaving a narrow
-// annular band (r62..r70) for the seconds tick to sweep in.
+// The visible analog face is approximately r70. Put the seconds track's inner
+// edge one quarter of that radius inward: 70 * 0.75 ~= 52.
+const SEC_RING_R = 52;
+// A thin black circle separates the hands from the annular seconds track.
 export const SECOND_RING = {
   x: X(DIAL_CX - SEC_RING_R),
   y: Y(DIAL_CY - SEC_RING_R),
@@ -114,9 +115,9 @@ export const SECOND_RING = {
   line_width: Math.max(1, px(2)),
   color: COLOR_INK,
 };
-// second.png is a 150x150 SQUARE canvas (pivot 75,75) whose only opaque pixels
-// are a short radial tick near the top edge; index.js rotates it seconds*6 so
-// it steps around the band once per second (0 = up at 12 o'clock).
+// second.png is a 150x150 SQUARE canvas (pivot 75,75). Its 9px-wide marker
+// spans r55..r68, leaving a 3px margin from the inner ring and about 2px before
+// the nominal r70 outer ring. index.js rotates it seconds*6 (0 = 12 o'clock).
 export const SECOND_HAND = {
   x: X(DIAL_CX - 75),
   y: Y(DIAL_CY - 75),
