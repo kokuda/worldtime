@@ -1,8 +1,9 @@
 import * as hmUI from "@zos/ui";
 import { log as Logger } from "@zos/utils";
 import { getStorageSync } from "@zos/storage";
-import { Weather, Battery, Step } from "@zos/sensor";
+import { Weather, Battery, Step, WorldClock } from "@zos/sensor";
 import { createTimer, stopTimer } from "@zos/timer";
+import { WorldClockSelection } from "../utils/world-clock";
 
 import {
   BACKGROUND,
@@ -14,6 +15,8 @@ import {
   SECOND_RING,
   SECOND_HAND,
   CENTER_DOT,
+  WORLD_CITY_TEXT,
+  WORLD_CITY_TAP,
   DIVIDER_H,
   DIVIDER_V,
   TIME_GHOST,
@@ -36,6 +39,8 @@ import {
   COLOR_INK,
   WEATHER_GLYPH,
   KEY_SHOW_WEATHER,
+  WORLD_CLOCK_LOCAL_LABEL,
+  WORLD_CLOCK_ERROR_LABEL,
 } from "../utils/config/constants";
 
 const logger = Logger.getLogger("world-time");
@@ -84,12 +89,17 @@ function readSetting(key, fallback) {
 // baked into background.png; only the dynamic readouts below are widgets.
 WatchFace({
   w: {},
-  tickTimer: null,
+  tickTimer: { id: null },
   showWeather: true,
+  // Shared object survives Zepp's separate lifecycle/callback receivers.
+  worldClockState: { sensor: null, selection: null, error: null, label: null },
 
   onInit() {
     logger.log("onInit");
     this.showWeather = readSetting(KEY_SHOW_WEATHER, "1") !== "0";
+    this.worldClockState.selection = new WorldClockSelection();
+    this.worldClockState.error = null;
+    this.worldClockState.label = null;
   },
 
   build() {
@@ -98,7 +108,7 @@ WatchFace({
     this.refreshWeather();
     this.updateBattery();
     this.tick();
-    this.tickTimer = createTimer(1000, 1000, () => this.tick(), {});
+    this.tickTimer.id = createTimer(1000, 1000, () => this.tick(), {});
   },
 
   createWidgets() {
@@ -113,6 +123,11 @@ WatchFace({
     w.minuteHand = hmUI.createWidget(hmUI.widget.IMG, MINUTE_HAND);
     w.secondHand = hmUI.createWidget(hmUI.widget.IMG, SECOND_HAND);
     w.centerDot = hmUI.createWidget(hmUI.widget.FILL_RECT, CENTER_DOT);
+    w.worldCity = hmUI.createWidget(hmUI.widget.TEXT, WORLD_CITY_TEXT);
+    w.worldCityTap = hmUI.createWidget(hmUI.widget.BUTTON, {
+      ...WORLD_CITY_TAP,
+      click_func: () => this.updateAnalog(new Date(), true),
+    });
 
     // Top-left date + weather.
     w.date = hmUI.createWidget(hmUI.widget.TEXT, DATE_TEXT);
@@ -164,11 +179,7 @@ WatchFace({
     );
     w.day.setProperty(hmUI.prop.TEXT, DAYS3[now.getDay()]);
 
-    // Hand images point up at 0deg; rotate clockwise by the usual clock angles.
-    w.hourHand.setProperty(hmUI.prop.ANGLE, (h24 % 12) * 30 + m * 0.5);
-    w.minuteHand.setProperty(hmUI.prop.ANGLE, m * 6);
-    // Seconds tick steps once per tick to 1/60th around the dial (6deg/sec).
-    w.secondHand.setProperty(hmUI.prop.ANGLE, s * 6);
+    this.updateAnalog(now);
 
     let steps = 0;
     try {
@@ -184,6 +195,38 @@ WatchFace({
     }
     if (s === 0 && m % 10 === 0) {
       this.refreshWeather();
+    }
+  },
+
+  updateAnalog(now, advance = false) {
+    const state = this.worldClockState;
+    let hour = now.getHours();
+    let minute = now.getMinutes();
+    let label = WORLD_CLOCK_LOCAL_LABEL;
+    try {
+      if (!state.sensor) state.sensor = new WorldClock();
+      const city = state.selection.read(state.sensor, advance);
+      if (city) {
+        hour = city.hour;
+        minute = city.minute;
+        label = city.city;
+      }
+      if (state.error !== null) logger.log("world clock recovered");
+      state.error = null;
+    } catch (e) {
+      const message = String(e);
+      if (message !== state.error) logger.log(`world clock read failed: ${message}`);
+      state.error = message;
+      label = WORLD_CLOCK_ERROR_LABEL;
+    }
+    const w = this.w;
+    w.hourHand.setProperty(hmUI.prop.ANGLE, (hour % 12) * 30 + minute * 0.5);
+    w.minuteHand.setProperty(hmUI.prop.ANGLE, minute * 6);
+    w.secondHand.setProperty(hmUI.prop.ANGLE, now.getSeconds() * 6);
+    // Avoid restarting long-name scrolling on every one-second refresh.
+    if (label !== state.label) {
+      w.worldCity.setProperty(hmUI.prop.TEXT, label);
+      state.label = label;
     }
   },
 
@@ -254,6 +297,18 @@ WatchFace({
 
   onDestroy() {
     logger.log("onDestroy");
-    if (this.tickTimer) stopTimer(this.tickTimer);
+    if (this.tickTimer.id !== null) {
+      stopTimer(this.tickTimer.id);
+      this.tickTimer.id = null;
+    }
+    const state = this.worldClockState;
+    if (state.sensor) {
+      try {
+        state.sensor.destroy();
+      } catch (e) {
+        logger.log(`world clock cleanup failed: ${e}`);
+      }
+      state.sensor = null;
+    }
   },
 });

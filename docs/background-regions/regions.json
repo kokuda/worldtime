@@ -474,7 +474,7 @@
   ],
   "widgets": {
     "source": "page/index.layout.common.js",
-    "sha256": "c6fdf1bbef0fc86d370acfe031b24276126df5d9fe8445ebdd8a185803eacd7f",
+    "sha256": "381ce4e46f336f9ddb268a92f9bade402b1f9ac53dfbc3c03cb84b776dfbb3f2",
     "hashNormalization": "LF line endings",
     "atDeviceSize": [466, 466],
     "faceNudge": [6, 8],
@@ -523,6 +523,15 @@
       {
         "name": "CENTER_DOT",
         "bbox": [311, 143, 10, 10]
+      },
+      {
+        "name": "WORLD_CITY_TEXT",
+        "bbox": [281, 188, 90, 16],
+        "textSize": 12
+      },
+      {
+        "name": "WORLD_CITY_TAP",
+        "bbox": [276, 102, 100, 100]
       },
       {
         "name": "DIVIDER_H",

@@ -77,3 +77,6 @@ export const WEATHER_GLYPH = [
 
 // Settings storage keys shared with setting/index.js.
 export const KEY_SHOW_WEATHER = "SHOW_WEATHER";
+
+export const WORLD_CLOCK_LOCAL_LABEL = "LOCAL";
+export const WORLD_CLOCK_ERROR_LABEL = "CLOCK ERROR";

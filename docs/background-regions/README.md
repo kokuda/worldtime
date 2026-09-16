@@ -10,7 +10,7 @@ widget geometry. Nothing in this atlas changes how the watchface renders.
 ## Start here
 
 - [Coordinate tables](coordinates.md): four LCD/map panels, all 22 printed
-  labels/marks (including all twelve analog numerals), and 21 live widget boxes.
+  labels/marks (including all twelve analog numerals), and 23 live widget boxes.
 - [Annotated overview](overview.png): source-coordinate grid, traced panel
   outlines, text bounding boxes, and the two different analog centers.
 - [Label contact sheet](labels.png): original label crops beside their
@@ -109,7 +109,9 @@ have `foregroundRuns`. The included monochrome PNGs are 466x466, with white=1.
   boundary, and shifted rendering may clip more. Do not fabricate missing
   letters/pixels by expanding beyond the source.
 - Date, temperature, weekday, digital time, seconds, `24H`, battery, steps,
-  analog hands/ring and LCD dividers are **widgets**, not static label pixels.
+  analog hands/ring, world city, transparent city touch target and LCD dividers
+  are **widgets**, not static label pixels. The city label and inscribed touch
+  square are fully contained in P2; the label shares the hands' sweep area.
   There is no separate `WORLD TIME` inscription visible in this source PNG.
 
 ## Safe use for future artwork work

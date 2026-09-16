@@ -139,7 +139,7 @@ function widgetInventory() {
   const geometry = vm.runInNewContext(
     `${source}\n;({${exported.join(",")}, FACE_DX, FACE_DY, DIAL_CX, DIAL_CY, SEC_RING_R});`,
     { DEVICE_WIDTH: 466, DEVICE_HEIGHT: 466, ...constants,
-      hmUI: { align: { CENTER_H: 0, CENTER_V: 0, LEFT: 0, RIGHT: 0 } } },
+      hmUI: { align: { CENTER_H: 0, CENTER_V: 0, LEFT: 0, RIGHT: 0 }, text_style: { NONE: 0 } } },
     { timeout: 1000 }
   );
   const items = [];

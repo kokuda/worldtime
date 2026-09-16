@@ -135,6 +135,31 @@ export const CENTER_DOT = {
   color: COLOR_INK,
 };
 
+// Entire label box lies inside P2. It shares the dial with the hands by design.
+export const WORLD_CITY_TEXT = {
+  x: X(281),
+  y: Y(188),
+  w: px(90),
+  h: py(16),
+  text_size: px(12),
+  align_h: hmUI.align.CENTER_H,
+  align_v: hmUI.align.CENTER_V,
+  text_style: hmUI.text_style.NONE,
+  color: COLOR_INK,
+  text: "",
+};
+
+// Inscribed touch square stays inside P2 and off the neighboring panels.
+export const WORLD_CITY_TAP = {
+  x: X(276),
+  y: Y(102),
+  w: px(100),
+  h: py(100),
+  normal_src: "world-city-tap.png",
+  press_src: "world-city-tap.png",
+  text: "",
+};
+
 // ---- Bottom digital panel (source bbox x40 y252 w384 h152) ---------------
 // Thin separators recreate the Casio cell structure blanked out of the base.
 export const DIVIDER_H = {

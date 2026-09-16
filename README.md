@@ -4,7 +4,10 @@ A [Zepp OS](https://docs.zepp.com/) watchface for the **Amazfit Active 3 Premium
 (466×466 round AMOLED), styled after the **Casio AE-1200WH "World Time"**
 digital watch.
 
-![Simulator preview](docs/background-regions/tone-simulator.png)
+![Simulator preview with a simulated World Clock city](docs/background-regions/world-clock-simulator-fixture.png)
+
+UI test capture with simulated city data; actual city synchronization still
+requires hardware validation.
 
 ## Design
 
@@ -15,7 +18,8 @@ BATTERY / WR100M" footer — is baked into a single static background image; onl
 the live readouts are drawn on top of it:
 
 - **Analog sub-dial** (right) — live hour and minute hands with a small centre
-  cap, sweeping over the baked minute ring.
+  cap and seconds marker. Shows a configured World Clock city's time and its
+  name along the lower edge of the LCD. Tap the middle of the dial to cycle cities.
 - **Date + weather** (top-left panel) — `MON DD` with a weather icon and today's
   high temperature.
 - **Main digital time** (bottom panel) — large `HH:MM` with the 3-letter
@@ -46,6 +50,16 @@ Open **Zepp app → Profile → (your watch) → Watchfaces → World Time
   on or off. Weather comes from the on-device Weather sensor, synced by the Zepp
   app for your phone's location — no API keys, network calls, or other setup.
 
+Configure and sync cities using the watch's **World Clock** feature. The analog
+dial uses that list directly, in its configured order; there is no separate
+city/UTC-offset setting in this face. Tap the middle of the analog LCD to select
+the next city, wrapping after the last. The main digital time and date stay local.
+
+Only configured cities participate in cycling. With no cities, the analog dial
+shows local time and `LOCAL`. Selection lasts for the current watchface instance;
+reopening the face starts at the first city. Reordering preserves the selected
+city while running; removing it selects the first remaining city.
+
 ## Project structure
 
 | Path | Purpose |
@@ -54,10 +68,11 @@ Open **Zepp app → Profile → (your watch) → Watchfaces → World Time
 | `page/index.js` | Watchface behaviour: creates the widgets, then updates the time/date/day/seconds and analog hands every second, refreshing battery, steps, and weather on their own cadences. |
 | `page/index.layout.common.js` | Proportional widget geometry (position/size), shared across the round targets. |
 | `page/index.r.layout.js` | Round-target layout entry point (re-exports the common layout). |
+| `utils/world-clock.js` | Validates World Clock data and tracks/cycles the selected city by identity. |
 | `setting/index.js` | Zepp-app settings page (the weather toggle). |
 | `utils/config/constants.js` | Colours, fonts, weather/day labels, and settings keys/defaults. |
 | `utils/config/device.js` | Device width/height helpers used by the layout. |
-| `assets/common.r/` | Baked `background.png`, the hand/step/weather images, `icon.png`, and the DSEG `fonts/`. |
+| `assets/common.r/` | Baked `background.png`, hand/step/weather images, transparent city touch image, `icon.png`, and DSEG `fonts/`. |
 | `tools/` | Historical background recipe, conservative tone processing and coordinate measurement/validation tools. |
 | `docs/background-regions/` | Measured source-image panel/text coordinates, protected masks, annotated atlas, and live-widget geometry. |
 | `AGENTS.md` | Guide for AI agents changing the face (construction model, invariants, workflow). |
@@ -89,10 +104,18 @@ process if you want to publish it.
 ## Notes / limitations
 
 - The world map from the real AE-1200WH is shown as **static art**, not an
-  interactive World Time display. An earlier build had a text "world time"
-  readout (a second city + fixed UTC offset); the bottom-right cell is now a
-  daily **step counter** instead. The city/offset setting can be re-added if a
-  world-time readout ever returns to the face.
+  interactive map. World time is displayed on the analog dial only; the
+  bottom-right cell remains a daily **step counter**.
+- City names use the system font and scroll when too long. The label intentionally
+  shares the hands' lower sweep area, preserving the existing dial geometry.
+  The touch target is a square inside the LCD, not its entire circular perimeter.
+- If the World Clock sensor fails or returns invalid data, the analog hands
+  use local time with an explicit `CLOCK ERROR` label and a diagnostic log.
+  No hardcoded cities or guessed timezone offsets are substituted. Seconds follow
+  the watch's local seconds; city hours/minutes come directly from World Clock.
+- Actual city synchronization and timezone/DST behavior require a real-watch
+  check. The current simulator cannot construct its World Clock sensor; unit
+  tests and isolated simulated-city UI tests do not prove hardware data access.
 - Weather uses `@zos/sensor`'s `Weather` class, which reads data the Zepp app
   already syncs to the watch from your phone's location — no extra setup. The
   step count uses the on-device step sensor (declared in `app.json`

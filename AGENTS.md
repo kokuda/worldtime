@@ -37,7 +37,8 @@ The face is built from **two layers**, and almost every change touches exactly o
 
 2. **Dynamic widgets drawn on top** — created in `page/index.js`. Only the
    readouts that actually change are widgets (time, seconds, date, day, analog
-   hands + centre cap, battery, steps, weather). The inner analog seconds ring
+   hands + centre cap, world city, battery, steps, weather). A transparent button
+   over the middle of the analog LCD cycles cities. The inner analog seconds ring
    and lower LCD cell dividers are also widgets, not background pixels.
 
 ### Files and their roles
@@ -48,6 +49,7 @@ The face is built from **two layers**, and almost every change touches exactly o
 | `page/index.js` | **Behaviour**: creates the widgets once, then a 1 s timer updates them. Edit to change *what a readout shows* or *how often it refreshes*, or to add/remove a widget. |
 | `page/index.layout.common.js` | **Geometry**: every widget's position/size, plus the coordinate helpers. Edit to *move or resize* a readout. |
 | `page/index.r.layout.js` | Per-target (round) layout entry; just re-exports the common layout. Rarely edited. |
+| `utils/world-clock.js` | Validates configured World Clock cities and preserves/cycles selection by city identity. Pure logic; tested with the host Node runner. |
 | `utils/config/constants.js` | **Single source of truth** for colours, fonts, weather text/glyph maps, day labels, and settings keys. Edit to restyle or relabel. |
 | `utils/config/device.js` | Device width/height (from `getDeviceInfo()`), used to scale the layout. |
 | `setting/index.js` | The **Zepp phone-app settings page**. Edit to add/remove a user-configurable option. |
@@ -89,6 +91,13 @@ The face is built from **two layers**, and almost every change touches exactly o
 - **Config is centralized.** Colours, fonts, and labels come from
   `utils/config/constants.js`. Don't hard-code hex/strings in the layout or
   logic — add or reuse a constant.
+- **World time is analog only.** Use reported World Clock hours/minutes, not
+  calculated UTC offsets. Cycle configured cities only; show `LOCAL` when empty
+  and `CLOCK ERROR` on failure. Keep sensor/selection/error/label in the shared
+  `worldClockState` object so callback receivers share updates. Destroy its sensor
+  in `onDestroy` and stop the shared `tickTimer.id` so later ticks cannot recreate
+  it after cleanup. Do not reset the scrolling label on every tick. Selection is
+  in-memory; the main digital clock/date remain local.
 
 ## Making a change — decision guide
 

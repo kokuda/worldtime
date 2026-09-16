@@ -1,0 +1,197 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const root = path.resolve(__dirname, "..");
+const source = fs.readFileSync(path.join(root, "utils", "world-clock.js"), "utf8");
+const { WorldClockSelection } = vm.runInNewContext(
+  source.replace(/export /g, "") + "\n;({ WorldClockSelection });"
+);
+const city = (name, code, hour, minute) => ({ city: name, cityCode: code, hour, minute });
+const entries = () => [
+  city("San Francisco", "SFO", 23, 59),
+  city("Kathmandu", "KTM", 12, 45),
+  city("Tokyo", "TYO", 15, 30)
+];
+const sensor = list => ({ getCount: () => list.length, getInfo: i => list[i] });
+
+test("cycles only configured cities, wraps, and does not advance on ticks", () => {
+  const selection = new WorldClockSelection(), data = sensor(entries());
+  assert.equal(selection.read(data).city, "San Francisco");
+  assert.equal(selection.read(data).city, "San Francisco");
+  assert.equal(selection.read(data, true).city, "Kathmandu");
+  assert.equal(selection.read(data, true).city, "Tokyo");
+  assert.equal(selection.read(data, true).city, "San Francisco");
+});
+
+test("uses reported city clock including fractional zones and midnight, not local offsets", () => {
+  const selection = new WorldClockSelection(), list = entries(), data = sensor(list);
+  assert.equal(selection.read(data).hour, 23);
+  list[0].hour = 0; list[0].minute = 0;
+  assert.equal(selection.read(data).hour, 0);
+  assert.equal(selection.read(data).minute, 0);
+  assert.equal(selection.read(data, true).minute, 45);
+  list[1].hour = 13;
+  assert.equal(selection.read(data).hour, 13);
+});
+
+test("empty list returns explicit local state; one city stays selected", () => {
+  const selection = new WorldClockSelection();
+  assert.equal(selection.read(sensor([])), null);
+  const data = sensor([entries()[0]]);
+  assert.equal(selection.read(data).key, "SFO");
+  assert.equal(selection.read(data, true).key, "SFO");
+  assert.equal(selection.read(sensor([]), true), null);
+  assert.equal(selection.selectedKey, null);
+});
+
+test("preserves city identity across reorder and resets when removed", () => {
+  const selection = new WorldClockSelection(), list = entries(), data = sensor(list);
+  selection.read(data); selection.read(data, true);
+  list.reverse();
+  assert.equal(selection.read(data).key, "KTM");
+  list.splice(1, 1);
+  assert.equal(selection.read(data, true).key, "TYO");
+  assert.equal(selection.read(data, true).key, "SFO");
+});
+
+test("city names remain localized and long names are not silently truncated", () => {
+  const selection = new WorldClockSelection();
+  const name = "  A very long configured city name  ";
+  assert.equal(selection.read(sensor([city(name, "", 9, 15)])).city, name.trim());
+  const localized = city("\u6771\u4eac", "TYO", 9, 0);
+  assert.equal(selection.read(sensor([localized])).city, localized.city);
+});
+
+test("malformed reads throw without changing the current selection; later reads recover", () => {
+  const selection = new WorldClockSelection(), list = entries(), data = sensor(list);
+  selection.read(data);
+  for (const count of [NaN, Infinity, -1, 0.5, "2", undefined]) {
+    assert.throws(() => selection.read({ getCount: () => count }), /invalid city count/);
+  }
+  for (const bad of [null, {}, city("", "X", 1, 0), city("X", "X", 24, 0),
+    city("X", "X", 1, 60), city("X", "X", NaN, 0), city("X", "X", 1, -1)]) {
+    assert.throws(() => selection.read(sensor([bad]), true), /invalid city data/);
+    assert.equal(selection.selectedKey, "SFO");
+  }
+  assert.throws(() => selection.read({ getCount() { throw new Error("sensor unavailable"); } }), /sensor unavailable/);
+  assert.equal(selection.read(data).key, "SFO");
+});
+
+function watchfaceHarness(list = entries(), separateReceivers = false) {
+  let face, interval, stopped = false, destroyed = false;
+  const logs = [], widgets = [], angles = [];
+  const layout = fs.readFileSync(path.join(root, "page", "index.layout.common.js"), "utf8");
+  const constants = fs.readFileSync(path.join(root, "utils", "config", "constants.js"), "utf8");
+  const values = vm.runInNewContext(constants.replace(/export /g, "") + "\n;({ " +
+    [...constants.matchAll(/export const (\w+)/g)].map(m => m[1]).join(",") + " });");
+  const hmUI = {
+    align: { CENTER_H: 1, CENTER_V: 2, LEFT: 3, RIGHT: 4 }, text_style: { NONE: 0 },
+    widget: Object.fromEntries(["IMG", "ARC", "FILL_RECT", "TEXT", "BUTTON", "STROKE_RECT"].map(x => [x, x])),
+    prop: { TEXT: "TEXT", ANGLE: "ANGLE", MORE: "MORE" },
+    createWidget(type, props) {
+      const result = { type, props, updates: [], setProperty(key, value) {
+        this.updates.push({ key, value });
+        if (key === "ANGLE") angles.push(value);
+      } };
+      widgets.push(result); return result;
+    }
+  };
+  const exports = [...layout.matchAll(/export const (\w+)/g)].map(m => m[1]);
+  const geometry = vm.runInNewContext(layout.replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "")
+    .replace(/export /g, "") + `\n;({ ${exports.join(",")} });`,
+  { hmUI, DEVICE_WIDTH: 466, DEVICE_HEIGHT: 466, ...values });
+  class Clock {
+    getCount() { return list.length; }
+    getInfo(i) { return list[i]; }
+    destroy() { destroyed = true; }
+  }
+  const code = fs.readFileSync(path.join(root, "page", "index.js"), "utf8")
+    .replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "");
+  vm.runInNewContext(code, {
+    ...values, ...geometry, hmUI, WorldClockSelection, WorldClock: Clock,
+    Logger: { getLogger: () => ({ log: text => logs.push(text) }) },
+    getStorageSync: () => undefined,
+    Weather: class { getForecast() { return {}; } },
+    Battery: class { getCurrent() { return 70; } },
+    Step: class { getCurrent() { return 300; } },
+    createTimer: (delay, repeat, callback) => { interval = callback; return 1; },
+    stopTimer: () => { stopped = true; },
+    WatchFace: value => {
+      face = value;
+      if (separateReceivers) {
+        const methods = Object.entries(value).filter(([, method]) => typeof method === "function");
+        for (const [name, method] of methods) {
+          face[name] = (...args) => method.apply({ ...face }, args);
+        }
+      }
+    }
+  });
+  face.onInit(); face.build();
+  return { face, list, logs, widgets, tick: () => interval(), stopped: () => stopped, destroyed: () => destroyed };
+}
+
+test("tap changes only the analog city's time, and tick updates do not reset scrolling", () => {
+  const h = watchfaceHarness();
+  const digitalUpdates = h.face.w.time.updates.length;
+  assert.equal(h.face.worldClockState.label, "San Francisco");
+  h.tick();
+  assert.equal(h.face.w.worldCity.updates.length, 1);
+  h.face.w.worldCityTap.props.click_func();
+  assert.equal(h.face.worldClockState.label, "Kathmandu");
+  assert.equal(h.face.w.hourHand.updates.at(-1).value, 22.5);
+  assert.equal(h.face.w.minuteHand.updates.at(-1).value, 270);
+  assert.equal(h.face.w.time.updates.length, digitalUpdates + 1);
+  assert.equal(h.face.w.secondHand.updates.at(-1).value % 6, 0);
+  h.face.onDestroy();
+  assert(h.stopped()); assert(h.destroyed());
+});
+
+test("no cities and sensor failures show distinct visible states and log recovery", () => {
+  const h = watchfaceHarness([]);
+  assert.equal(h.face.worldClockState.label, "LOCAL");
+  h.list.push(city("bad", "BAD", NaN, 0));
+  h.tick();
+  assert.equal(h.face.worldClockState.label, "CLOCK ERROR");
+  h.tick();
+  assert.equal(h.logs.filter(x => x.includes("world clock read failed")).length, 1);
+  h.list[0] = entries()[0];
+  h.tick();
+  assert.equal(h.face.worldClockState.label, "San Francisco");
+  assert(h.logs.includes("world clock recovered"));
+});
+
+test("city state survives separate lifecycle and method receivers", () => {
+  const h = watchfaceHarness(entries(), true);
+  assert.equal(h.face.worldClockState.label, "San Francisco");
+  h.face.w.worldCityTap.props.click_func();
+  assert.equal(h.face.worldClockState.label, "Kathmandu");
+  h.tick();
+  assert.equal(h.face.worldClockState.label, "Kathmandu");
+  assert.equal(h.face.w.worldCity.updates.length, 2);
+  h.face.onDestroy();
+  assert(h.stopped());
+  assert(h.destroyed());
+  assert.equal(h.face.worldClockState.sensor, null);
+  h.face.onInit();
+  h.face.build();
+  assert.equal(h.face.worldClockState.label, "San Francisco");
+  assert.equal(h.face.w.worldCity.updates.length, 1);
+});
+
+test("city label and transparent touch square stay inside measured P2", () => {
+  const { measure, expandRuns } = require("./measure-background");
+  const { reference, masks } = measure();
+  const panel = expandRuns(masks.P2.footprintRuns, 466, 466);
+  for (const name of ["WORLD_CITY_TEXT", "WORLD_CITY_TAP"]) {
+    const { bbox: [x, y, width, height] } = reference.widgets.items.find(item => item.name === name);
+    for (let yy = y; yy < y + height; yy++) for (let xx = x; xx < x + width; xx++) {
+      assert.equal(panel[yy * 466 + xx], 1, `${name} pixel ${xx},${yy} is outside P2`);
+    }
+  }
+  const { readPNG } = require("./blank-panels");
+  const image = readPNG(path.join(root, "assets", "common.r", "world-city-tap.png"));
+  assert.equal(image.w, 100); assert.equal(image.h, 100);
+  for (let i = 3; i < image.data.length; i += 4) assert.equal(image.data[i], 0);
+});
