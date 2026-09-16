@@ -10,7 +10,7 @@ widget geometry. Nothing in this atlas changes how the watchface renders.
 ## Start here
 
 - [Coordinate tables](coordinates.md): four LCD/map panels, all 22 printed
-  labels/marks (including all twelve analog numerals), and 34 live widget boxes.
+  labels/marks (including all twelve analog numerals), and 36 live widget boxes.
 - [Annotated overview](overview.png): source-coordinate grid, traced panel
   outlines, text bounding boxes, and the two different analog centers.
 - [Label contact sheet](labels.png): original label crops beside their
@@ -34,11 +34,14 @@ widget geometry. Nothing in this atlas changes how the watchface renders.
    right/bottom **exclusive**. The last pixel of `[170,13,129,24]` is `(298,36)`.
 2. **Layout:** uses source-sized geometry with the whole-face nudge applied
    by `X/Y`, not by `px/py`. At 466x466 the current nudge is **(+6,+8)**.
-   For example, the measured analog LCD center `(326,152)` appears at nominal
-   framebuffer `(332,160)`, while the widget pivot `(316,148)` is at `(322,156)`.
+   The widget pivot `(316,148)` appears at `(322,156)`. Do not apply this
+   position formula directly to pixels inside a packaged image.
 3. **Actual display/screenshot:** includes that placement, circular clipping,
-   and any device-specific framebuffer offset. Do not measure a screenshot and
-   paste its coordinates directly into an edit of the source PNG.
+   packaged image scaling and any device-specific framebuffer offset. For the
+   current manifest and 466px target, the 466px background is packaged as
+   **452px**, so its analog center is approximately **(322.21,155.43)**, not
+   `(332,160)`. See `widgets.renderedBackground` in [regions.json](regions.json).
+   Do not paste screenshot coordinates directly into a source PNG edit.
 
 For a device of size W x H, the current layout computes:
 
@@ -48,6 +51,19 @@ position y = round((sourceY + 8) * H / 466)
 size w     = round(sourceWidth * W / 466)
 size h     = round(sourceHeight * H / 466)
 ```
+
+For pixels within the current background at 466px:
+
+```text
+rendered x = 6 + sourceX * 452 / 466
+rendered y = 8 + sourceY * 452 / 466
+```
+
+The city-label curve uses this image transform and a constant radius. Its
+24px source glyph canvases are packaged at 23px; their positions and pivots
+use that actual size. The inner ring and existing hand positions are unchanged.
+The source-space center difference documented below is **not** an on-screen
+center difference after image resizing.
 
 The layout's native hand images are a special case: it scales their positions,
 but not the image canvases or image-space rotation pivots. The widget inventory
@@ -110,7 +126,7 @@ have `foregroundRuns`. The included monochrome PNGs are 466x466, with white=1.
   letters/pixels by expanding beyond the source.
 - Date, temperature, weekday, digital time, seconds, `24H`, battery, steps,
   analog hands/ring, world city, transparent city touch target and LCD dividers
-  are **widgets**, not static label pixels. The 11 pooled city glyph canvases
+  are **widgets**, not static label pixels. The 13 pooled city glyph canvases
   have transparent corners; their rotated ink stays inside P2 and outside the
   inner seconds ring. Short names recenter within the same lower arc, and long
   names scroll. The system-font fallback and touch square are contained in P2;

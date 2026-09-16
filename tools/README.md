@@ -39,8 +39,10 @@ or font installation is required. Regenerate after changing font/size/colour.
 
 Runtime images rotate and reposition on the lower analog track; the renderer
 reuses a bounded widget pool and scrolls long names one character at a time.
-Geometry tests rotate every supported glyph at every supported label length
-and require its ink to stay inside measured P2 and outside the inner ring.
+Geometry tests account for packaged background/glyph scaling, then rotate
+every supported glyph at every supported label length. They require ink to
+stay inside rendered P2 and outside the live inner ring, and require the glyph
+pivots to follow one circle concentric with the displayed LCD.
 The existing system-font label remains a fallback for unsupported characters.
 
 ## Pipeline (three steps)

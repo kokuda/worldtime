@@ -185,7 +185,9 @@ test("city state survives separate lifecycle and method receivers", () => {
 });
 
 test("LCD frame uppercases supported names and scrolls the complete long name with a gap", () => {
-  assert.equal(worldCityFrame("San Francisco", 0).text, "SAN FRANCIS");
+  for (const elapsed of [0, 1, 2, 20, 120]) {
+    assert.equal(worldCityFrame("San Francisco", elapsed).text, "SAN FRANCISCO");
+  }
   assert.equal(worldCityFrame("Tokyo", 100).text, "TOKYO");
   const name = "A VERY LONG CITY NAME";
   const loop = name + "   ";
@@ -197,6 +199,21 @@ test("LCD frame uppercases supported names and scrolls the complete long name wi
   }
   assert.equal(worldCityFrame("\u6771\u4eac", 0).curved, false);
   assert.equal(worldCityFrame("Montr\u00e9al", 0).text, "Montr\u00e9al");
+});
+
+test("San Francisco uses all thirteen glyphs and never scrolls", () => {
+  const h = watchfaceHarness();
+  const expected = "SAN FRANCISCO";
+  assert.equal(h.face.worldClockState.frame, expected);
+  assert.equal(h.face.w.worldCityGlyphs.length, expected.length);
+  h.face.w.worldCityGlyphs.forEach((glyph, index) => {
+    assert.equal(glyph.updates.filter(update => update.key === "MORE").at(-1).value.src,
+      `city-glyphs/${expected.charCodeAt(index)}.png`);
+  });
+  const updates = h.face.w.worldCityGlyphs.map(glyph => glyph.updates.length);
+  h.face.updateAnalog(new Date(h.face.worldClockState.scrollStart + 120000));
+  assert.equal(h.face.worldClockState.frame, expected);
+  assert.deepEqual(h.face.w.worldCityGlyphs.map(glyph => glyph.updates.length), updates);
 });
 
 test("scrolling advances on elapsed time, resets for another city, and preserves non-LCD names", () => {
@@ -215,6 +232,30 @@ test("scrolling advances on elapsed time, resets for another city, and preserves
   h.tick();
   assert.equal(h.face.w.worldCity.updates.at(-1).value, "\u6771\u4eac");
   assert(h.face.w.worldCityGlyphs.every(g => !g.updates.filter(u => u.key === "VISIBLE").at(-1).value));
+});
+
+test("city glyph pivots follow one circle concentric with the outer LCD", () => {
+  const { geometry } = watchfaceHarness();
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "app.json"), "utf8"));
+  assert.equal(config.ASSET_DESIGN_WIDTH, Math.max(...manifest.targets.common.platforms.map(p => p.dw)));
+  const arc = geometry.WORLD_CITY_ARC;
+  assert.equal(arc.artworkScale, 452 / 466);
+  assert.equal(arc.glyphScale, 23 / 24);
+  assert.equal(arc.centerX, geometry.BACKGROUND.x + 326 * 452 / 466);
+  assert.equal(arc.centerY, geometry.BACKGROUND.y + 152 * 452 / 466);
+  for (let count = 1; count <= config.WORLD_CITY_MAX_GLYPHS; count++) {
+    for (let index = 0; index < count; index++) {
+      const glyph = geometry.worldCityGlyphLayout(index, count);
+      const dx = glyph.x + glyph.center_x - arc.centerX;
+      const dy = glyph.y + glyph.center_y - arc.centerY;
+      assert(Math.abs(Math.hypot(dx, dy) - arc.radius) <= Math.SQRT1_2,
+        "All pivots must stay on the same radius, allowing pixel rounding only");
+      const mirror = geometry.worldCityGlyphLayout(count - 1 - index, count);
+      assert(Math.abs(glyph.x + mirror.x + glyph.center_x + mirror.center_x - arc.centerX * 2) <= 1);
+      assert.equal(glyph.y, mirror.y);
+      assert.equal(glyph.angle + mirror.angle, 0);
+    }
+  }
 });
 
 test("every rotated LCD glyph pixel fits P2 outside the inner seconds ring", () => {
@@ -245,13 +286,18 @@ test("every rotated LCD glyph pixel fits P2 outside the inner seconds ring", () 
         const radians = glyph.angle * Math.PI / 180;
         for (let y = 0; y < image.h; y++) for (let x = 0; x < image.w; x++) {
           if (!image.data[(y * image.w + x) * 4 + 3]) continue;
-          const dx = x + 0.5 - glyph.center_x, dy = y + 0.5 - glyph.center_y;
-          assert(Math.hypot(dx, dy) < image.w / 2 - 1, "Rotation canvas clips ink");
-          const xx = glyph.x - 6 + glyph.center_x + dx * Math.cos(radians) - dy * Math.sin(radians);
-          const yy = glyph.y - 8 + glyph.center_y + dx * Math.sin(radians) + dy * Math.cos(radians);
-          assert.equal(panel[Math.floor(yy) * 466 + Math.floor(xx)], 1, `${character} ${count}/${index} outside P2 at ${xx},${yy}`);
+          const arc = geometry.WORLD_CITY_ARC;
+          const dx = (x + 0.5) * arc.glyphScale - glyph.center_x;
+          const dy = (y + 0.5) * arc.glyphScale - glyph.center_y;
+          assert(Math.hypot(dx, dy) < glyph.w / 2 - 1, "Rotation canvas clips ink");
+          const xx = glyph.x + glyph.center_x + dx * Math.cos(radians) - dy * Math.sin(radians);
+          const yy = glyph.y + glyph.center_y + dx * Math.sin(radians) + dy * Math.cos(radians);
+          const sourceX = (xx - geometry.BACKGROUND.x) / arc.artworkScale;
+          const sourceY = (yy - geometry.BACKGROUND.y) / arc.artworkScale;
+          assert.equal(panel[Math.floor(sourceY) * 466 + Math.floor(sourceX)], 1,
+            `${character} ${count}/${index} outside rendered P2 at ${xx},${yy}`);
           const [cx, cy] = reference.widgets.analogPivot;
-          assert(Math.hypot(xx - cx, yy - cy) >= reference.widgets.secondsRingRadius + 1,
+          assert(Math.hypot(xx - cx - 6, yy - cy - 8) >= reference.widgets.secondsRingRadius + 1,
             `${character} ${count}/${index} overlaps inner ring at ${xx},${yy}`);
         }
       }
@@ -261,12 +307,16 @@ test("every rotated LCD glyph pixel fits P2 outside the inner seconds ring", () 
 
 test("city label and transparent touch square stay inside measured P2", () => {
   const { measure, expandRuns } = require("./measure-background");
-  const { reference, masks } = measure();
+  const { masks } = measure();
   const panel = expandRuns(masks.P2.footprintRuns, 466, 466);
+  const { geometry } = watchfaceHarness();
   for (const name of ["WORLD_CITY_TEXT", "WORLD_CITY_TAP"]) {
-    const { bbox: [x, y, width, height] } = reference.widgets.items.find(item => item.name === name);
-    for (let yy = y; yy < y + height; yy++) for (let xx = x; xx < x + width; xx++) {
-      assert.equal(panel[yy * 466 + xx], 1, `${name} pixel ${xx},${yy} is outside P2`);
+    const { x, y, w, h } = geometry[name];
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
+      const sourceX = (xx + 0.5 - geometry.BACKGROUND.x) / geometry.WORLD_CITY_ARC.artworkScale;
+      const sourceY = (yy + 0.5 - geometry.BACKGROUND.y) / geometry.WORLD_CITY_ARC.artworkScale;
+      assert.equal(panel[Math.floor(sourceY) * 466 + Math.floor(sourceX)], 1,
+        `${name} pixel ${xx},${yy} is outside rendered P2`);
     }
   }
   const { readPNG } = require("./blank-panels");

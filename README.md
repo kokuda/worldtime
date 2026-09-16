@@ -7,8 +7,8 @@ digital watch.
 ![Curved LCD label with a simulated World Clock city](docs/background-regions/world-clock-curved-simulator.png)
 
 UI test capture with simulated city data; actual city synchronization still
-requires hardware validation. [Another scroll position](docs/background-regions/world-clock-curved-scroll.png)
-shows the continuing name and live seconds.
+requires hardware validation. [A later capture](docs/background-regions/world-clock-curved-scroll.png)
+shows `SAN FRANCISCO` remaining fully visible while the seconds advance.
 
 ## Design
 
@@ -109,7 +109,9 @@ process if you want to publish it.
   interactive map. World time is displayed on the analog dial only; the
   bottom-right cell remains a daily **step counter**.
 - City names use uppercase DSEG LCD glyphs curved between the inner ring and
-  outer LCD edge. Up to 11 characters appear at once; longer names advance one
+  outer LCD edge, following a circle concentric with the rendered background.
+  Up to 13 characters appear at once, so `SAN FRANCISCO` fits without scrolling;
+  longer names advance one
   character every two seconds, including a short gap before repeating. This
   preserves readable lettering without squeezing the full name into the arc.
   Selecting a city restarts its name from the beginning.

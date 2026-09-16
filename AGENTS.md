@@ -87,7 +87,9 @@ The face is built from **two layers**, and almost every change touches exactly o
   coordinates assume a specific crop/zoom of `background.png`. If you re-frame
   the background (change the crop centre/radius in `tools/`), the panels move and
   the widgets must be **re-measured** to match. Reproducing the current framing
-  keeps them aligned.
+  keeps them aligned. Source PNG coordinates are not automatically rendered
+  coordinates: consult the atlas's packaged-background transform before placing
+  new overlays.
 - **Config is centralized.** Colours, fonts, and labels come from
   `utils/config/constants.js`. Don't hard-code hex/strings in the layout or
   logic — add or reuse a constant.
@@ -100,9 +102,12 @@ The face is built from **two layers**, and almost every change touches exactly o
   in-memory; the main digital clock/date remain local.
 - **Curved city lettering is dynamic imagery.** `WORLD_CITY_GLYPHS` is a fixed
   pool of square, rotation-safe images, positioned by `worldCityGlyphLayout`.
-  Its curve accounts for the nonconcentric inner ring and outer LCD. Test
-  actual rotated ink, not the transparent canvas boxes, against P2 and the
-  ring. Long names scroll at a fixed size; unsupported characters retain the
+  Its fixed-radius curve is concentric with the **rendered** outer LCD.
+  `ASSET_DESIGN_WIDTH` must match the manifest's effective asset design width;
+  the geometry accounts for packaged background/glyph sizes before positioning
+  the letters, fallback label and tap target. Test actual rotated ink against
+  transformed P2 and the live inner ring, not unscaled PNG coordinates or
+  transparent canvas boxes. Long names scroll at a fixed size; unsupported characters retain the
   original system-font fallback. Regenerate `assets/common.r/city-glyphs/`
   with `tools/generate-city-glyphs.ps1` after changing the LCD font, glyph size
   or ink colour. Do not bake configured city names into the background.

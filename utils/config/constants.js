@@ -83,5 +83,7 @@ export const WORLD_CLOCK_ERROR_LABEL = "CLOCK ERROR";
 export const WORLD_CITY_CHARACTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.'";
 export const WORLD_CITY_GLYPH_SIZE = 12;
 export const WORLD_CITY_GLYPH_CANVAS = 24;
-export const WORLD_CITY_MAX_GLYPHS = 11;
+export const WORLD_CITY_MAX_GLYPHS = 13;
 export const WORLD_CITY_SCROLL_SECONDS = 2;
+// Matches the effective common-asset design width of the manifest's round targets.
+export const ASSET_DESIGN_WIDTH = 480;

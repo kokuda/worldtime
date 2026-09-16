@@ -10,6 +10,7 @@ import {
   FONT_WEATHER,
   WORLD_CITY_GLYPH_CANVAS,
   WORLD_CITY_MAX_GLYPHS,
+  ASSET_DESIGN_WIDTH,
 } from "../utils/config/constants";
 
 // The background (assets/common.r/background.png) is a photo-cropped Casio
@@ -137,11 +138,21 @@ export const CENTER_DOT = {
   color: COLOR_INK,
 };
 
+const artworkScale = Math.floor(BASE * W / ASSET_DESIGN_WIDTH) / BASE;
+const glyphCanvas = Math.floor(WORLD_CITY_GLYPH_CANVAS * W / ASSET_DESIGN_WIDTH);
+export const WORLD_CITY_ARC = {
+  centerX: BACKGROUND.x + 326 * artworkScale,
+  centerY: BACKGROUND.y + 152 * artworkScale,
+  radius: 62.5 * artworkScale,
+  artworkScale,
+  glyphScale: glyphCanvas / WORLD_CITY_GLYPH_CANVAS,
+};
+
 // System-font fallback for names outside the segmented glyph set.
 export const WORLD_CITY_TEXT = {
-  x: X(281),
-  y: Y(188),
-  w: px(90),
+  x: Math.round(WORLD_CITY_ARC.centerX - 45 * artworkScale),
+  y: BACKGROUND.y + Math.round(188 * artworkScale),
+  w: Math.floor(90 * artworkScale),
   h: py(16),
   text_size: px(12),
   align_h: hmUI.align.CENTER_H,
@@ -155,15 +166,13 @@ export const worldCityGlyphLayout = (index, count) => {
   const angle = ((count - 1) / 2 - index) * 9;
   const radians = angle * Math.PI / 180;
   const ux = -Math.sin(radians), uy = Math.cos(radians);
-  // Bisect the measured outer LCD and offset inner ring along each radial ray.
-  const dx = DIAL_CX - 326, dy = DIAL_CY - 152;
-  const projection = dx * ux + dy * uy;
-  const inner = projection + Math.sqrt((SEC_RING_R + 4) ** 2 - dx * dx - dy * dy + projection * projection);
-  const radius = (inner + 67) / 2;
-  const pivot = WORLD_CITY_GLYPH_CANVAS / 2;
+  // Match the packaged bitmap, which Zeus resizes independently of widget positions.
+  const pivot = Math.floor(glyphCanvas / 2);
   return {
-    x: X(326 + radius * ux) - pivot,
-    y: Y(152 + radius * uy) - pivot,
+    x: Math.round(WORLD_CITY_ARC.centerX + WORLD_CITY_ARC.radius * ux) - pivot,
+    y: Math.round(WORLD_CITY_ARC.centerY + WORLD_CITY_ARC.radius * uy) - pivot,
+    w: glyphCanvas,
+    h: glyphCanvas,
     center_x: pivot,
     center_y: pivot,
     angle,
@@ -176,11 +185,12 @@ export const WORLD_CITY_GLYPHS = Array.from({ length: WORLD_CITY_MAX_GLYPHS },
   (_, index) => worldCityGlyphLayout(index, WORLD_CITY_MAX_GLYPHS));
 
 // Inscribed touch square stays inside P2 and off the neighboring panels.
+const cityTapSize = Math.floor(98 * artworkScale);
 export const WORLD_CITY_TAP = {
-  x: X(276),
-  y: Y(102),
-  w: px(100),
-  h: py(100),
+  x: Math.round(WORLD_CITY_ARC.centerX - cityTapSize / 2),
+  y: Math.round(WORLD_CITY_ARC.centerY - cityTapSize / 2),
+  w: cityTapSize,
+  h: cityTapSize,
   normal_src: "world-city-tap.png",
   press_src: "world-city-tap.png",
   text: "",

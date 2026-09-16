@@ -154,7 +154,8 @@ function widgetInventory() {
     let width = value.w, height = value.h;
     if (value.src) {
       const image = readPNG(path.join(ROOT, "assets", "common.r", value.src));
-      width = image.w; height = image.h;
+      width = value.w === undefined ? image.w : value.w;
+      height = value.h === undefined ? image.h : value.h;
     }
     assert([x, y, width, height].every(Number.isFinite), `Invalid geometry for ${name}`);
     const item = { name, bbox: [x, y, width, height] };
@@ -174,7 +175,15 @@ function widgetInventory() {
     source: "page/index.layout.common.js", sha256: textSha256(original), hashNormalization: "LF line endings",
     atDeviceSize: [466, 466], faceNudge: [geometry.FACE_DX, geometry.FACE_DY],
     analogPivot: [geometry.DIAL_CX, geometry.DIAL_CY], secondsRingRadius: geometry.SEC_RING_R,
-    note: "Source-space boxes, nudge removed; not glyph masks. Hand image sizes and pivots are native image pixels.",
+    renderedBackground: {
+      sourceSize: [466, 466],
+      imageSize: [466 * geometry.WORLD_CITY_ARC.artworkScale, 466 * geometry.WORLD_CITY_ARC.artworkScale],
+      origin: [geometry.BACKGROUND.x, geometry.BACKGROUND.y],
+      sourceToImageScale: geometry.WORLD_CITY_ARC.artworkScale,
+      analogCenter: [geometry.WORLD_CITY_ARC.centerX, geometry.WORLD_CITY_ARC.centerY],
+      cityLabelRadius: geometry.WORLD_CITY_ARC.radius,
+    },
+    note: "Layout boxes with nudge removed, not source-background glyph masks. Explicit image sizes take precedence over source canvas sizes. Use renderedBackground to map source artwork into the framebuffer.",
     items
   };
 }
@@ -309,7 +318,8 @@ Read the [atlas guide](README.md) before using these values for an edit.
 Source SHA-256: \`${reference.source.sha256}\`.
 Layout SHA-256 (LF-normalized): \`${reference.widgets.sha256}\`.
 
-All boxes below are **x, y, width, height** in the unshifted 466x466 PNG.
+Background boxes are **x, y, width, height** in the source 466x466 PNG.
+Widget boxes use unshifted layout coordinates, not source-background coordinates.
 Their right/bottom limits are exclusive. These are **not** rectangular edit masks.
 
 ## LCD panel footprints
@@ -325,6 +335,12 @@ The analog footprint's geometric bbox center is **(326,152)** and its
 nominal radius is **71**. Its raster outline is not an exact ideal circle.
 The live widget pivot is **(316,148)**, offset **(-10,-4)** from that center.
 Do not use the live pivot or the printed-number ring to select the LCD.
+At runtime the current 466px target packages the background as
+${reference.widgets.renderedBackground.imageSize[0]}px. Apply the scale
+${reference.widgets.renderedBackground.sourceToImageScale.toFixed(6)} and background origin
+\`${reference.widgets.renderedBackground.origin.join(", ")}\` to source pixels.
+The rendered LCD center is therefore approximately
+\`${reference.widgets.renderedBackground.analogCenter.map(v => v.toFixed(2)).join(", ")}\`.
 
 ## Baked text and marks
 
@@ -353,8 +369,10 @@ The analog seconds ring is radius ${reference.widgets.secondsRingRadius}, center
 not pixels that can be recolored in the background image.
 City glyph boxes describe the maximum-length pooled layout; shorter names
 recenter within the same lower arc. Their transparent corners are not ink.
-The geometry tests check every rotated glyph's actual pixels against P2 and
-the inner ring, rather than requiring the whole square canvas to fit.
+The geometry tests account for the packaged background and glyph sizes before
+checking rotated ink against P2 and the live inner ring. The city-label pivots
+follow one circle concentric with the rendered LCD, rather than a varying
+midpoint between source-space circles.
 
 ## Curved-edge samples
 
