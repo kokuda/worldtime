@@ -3,7 +3,7 @@ import { log as Logger } from "@zos/utils";
 import { getStorageSync } from "@zos/storage";
 import { Weather, Battery, Step, WorldClock } from "@zos/sensor";
 import { createTimer, stopTimer } from "@zos/timer";
-import { WorldClockSelection } from "../utils/world-clock";
+import { WorldClockSelection, worldCityFrame } from "../utils/world-clock";
 
 import {
   BACKGROUND,
@@ -16,6 +16,8 @@ import {
   SECOND_HAND,
   CENTER_DOT,
   WORLD_CITY_TEXT,
+  WORLD_CITY_GLYPHS,
+  worldCityGlyphLayout,
   WORLD_CITY_TAP,
   DIVIDER_H,
   DIVIDER_V,
@@ -92,7 +94,10 @@ WatchFace({
   tickTimer: { id: null },
   showWeather: true,
   // Shared object survives Zepp's separate lifecycle/callback receivers.
-  worldClockState: { sensor: null, selection: null, error: null, label: null },
+  worldClockState: {
+    sensor: null, selection: null, error: null, label: null,
+    scrollStart: 0, frame: null, curved: null,
+  },
 
   onInit() {
     logger.log("onInit");
@@ -100,6 +105,8 @@ WatchFace({
     this.worldClockState.selection = new WorldClockSelection();
     this.worldClockState.error = null;
     this.worldClockState.label = null;
+    this.worldClockState.frame = null;
+    this.worldClockState.curved = null;
   },
 
   build() {
@@ -124,6 +131,7 @@ WatchFace({
     w.secondHand = hmUI.createWidget(hmUI.widget.IMG, SECOND_HAND);
     w.centerDot = hmUI.createWidget(hmUI.widget.FILL_RECT, CENTER_DOT);
     w.worldCity = hmUI.createWidget(hmUI.widget.TEXT, WORLD_CITY_TEXT);
+    w.worldCityGlyphs = WORLD_CITY_GLYPHS.map(layout => hmUI.createWidget(hmUI.widget.IMG, layout));
     w.worldCityTap = hmUI.createWidget(hmUI.widget.BUTTON, {
       ...WORLD_CITY_TAP,
       click_func: () => this.updateAnalog(new Date(), true),
@@ -223,10 +231,27 @@ WatchFace({
     w.hourHand.setProperty(hmUI.prop.ANGLE, (hour % 12) * 30 + minute * 0.5);
     w.minuteHand.setProperty(hmUI.prop.ANGLE, minute * 6);
     w.secondHand.setProperty(hmUI.prop.ANGLE, now.getSeconds() * 6);
-    // Avoid restarting long-name scrolling on every one-second refresh.
     if (label !== state.label) {
-      w.worldCity.setProperty(hmUI.prop.TEXT, label);
       state.label = label;
+      state.scrollStart = now.getTime();
+    }
+    const frame = worldCityFrame(label, (now.getTime() - state.scrollStart) / 1000);
+    if (frame.text !== state.frame || frame.curved !== state.curved) {
+      if (!frame.curved || state.curved !== true) {
+        w.worldCity.setProperty(hmUI.prop.TEXT, frame.curved ? "" : frame.text);
+      }
+      w.worldCityGlyphs.forEach((glyph, index) => {
+        const visible = frame.curved && index < frame.text.length;
+        glyph.setProperty(hmUI.prop.VISIBLE, visible);
+        if (visible) {
+          glyph.setProperty(hmUI.prop.MORE, {
+            ...worldCityGlyphLayout(index, frame.text.length),
+            src: `city-glyphs/${frame.text.charCodeAt(index)}.png`,
+          });
+        }
+      });
+      state.frame = frame.text;
+      state.curved = frame.curved;
     }
   },
 

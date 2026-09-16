@@ -133,7 +133,9 @@ function widgetInventory() {
   const original = fs.readFileSync(LAYOUT, "utf8");
   const constantsImport = original.match(/import\s*\{([^}]+)\}\s*from\s*["']\.\.\/utils\/config\/constants["']/);
   assert(constantsImport, "Cannot locate layout constants import");
-  const constants = Object.fromEntries(constantsImport[1].split(",").map(s => s.trim()).filter(Boolean).map(s => [s, 0]));
+  const constantsSource = fs.readFileSync(path.join(ROOT, "utils", "config", "constants.js"), "utf8");
+  const constants = vm.runInNewContext(constantsSource.replace(/export /g, "") +
+    `\n;({${constantsImport[1]}});`);
   const exported = [...original.matchAll(/export const (\w+)/g)].map(m => m[1]);
   const source = original.replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "").replace(/export const /g, "const ");
   const geometry = vm.runInNewContext(
@@ -143,8 +145,10 @@ function widgetInventory() {
     { timeout: 1000 }
   );
   const items = [];
-  for (const name of exported) {
-    const value = geometry[name];
+  const entries = exported.flatMap(name => Array.isArray(geometry[name])
+    ? geometry[name].map((value, index) => [`${name}[${index}]`, value])
+    : [[name, geometry[name]]]);
+  for (const [name, value] of entries) {
     if (!value || typeof value !== "object" || !("x" in value) || name === "BACKGROUND") continue;
     const x = value.x - geometry.FACE_DX, y = value.y - geometry.FACE_DY;
     let width = value.w, height = value.h;
@@ -157,6 +161,7 @@ function widgetInventory() {
     if (value.src) item.asset = value.src;
     if (value.text_size) item.textSize = value.text_size;
     if ("center_x" in value) item.rotationPivot = [x + value.center_x, y + value.center_y];
+    if ("angle" in value) item.angle = value.angle;
     if ("line_width" in value) item.lineWidth = value.line_width;
     items.push(item);
   }
@@ -292,7 +297,7 @@ function coordinateTables(reference) {
   const labelRows = reference.labels.map(t =>
     `| ${t.id} | ${t.name} | ${t.tone} | ${bbox(t.bbox)} | ${t.area} |`).join("\n");
   const widgetRows = reference.widgets.items.map(w =>
-    `| \`${w.name}\` | ${bbox(w.bbox)} | ${w.textSize || "-"} | ${w.asset ? `\`${w.asset}\`` : "-"} |`).join("\n");
+    `| \`${w.name}\` | ${bbox(w.bbox)} | ${w.textSize || "-"} | ${w.angle === undefined ? "-" : w.angle} | ${w.asset ? `\`${w.asset}\`` : "-"} |`).join("\n");
   const samples = reference.panels.map(p =>
     `### ${p.id}: ${p.name}\n\n| y | First x | Last x (inclusive) |\n|---:|---:|---:|\n` +
     p.sampledHorizontalExtents.map(r => `| ${r.join(" | ")} |`).join("\n")).join("\n\n");
@@ -339,13 +344,17 @@ whole-face nudge removed. Text boxes include alignment space; they are not
 visible-glyph bounds. The hour/minute and second image boxes include transparent
 pixels; their configured rotation pivot is (316,148).
 
-| Export | Bounding box | Text size | Image |
-|---|---|---:|---|
+| Export | Bounding box | Text size | Angle | Image |
+|---|---|---:|---:|---|
 ${widgetRows}
 
 The analog seconds ring is radius ${reference.widgets.secondsRingRadius}, centered on the
 **live** pivot. Both the ring and the lower LCD cell dividers are widgets,
 not pixels that can be recolored in the background image.
+City glyph boxes describe the maximum-length pooled layout; shorter names
+recenter within the same lower arc. Their transparent corners are not ink.
+The geometry tests check every rotated glyph's actual pixels against P2 and
+the inner ring, rather than requiring the whole square canvas to fit.
 
 ## Curved-edge samples
 

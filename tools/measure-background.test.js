@@ -83,7 +83,7 @@ test("real atlas covers the four panels and all 22 labels without crossing panel
   const { reference, masks } = measure();
   assert.equal(reference.panels.length, 4);
   assert.equal(reference.labels.length, 22);
-  assert.equal(reference.widgets.items.length, 23);
+  assert.equal(reference.widgets.items.length, 34);
   assert.deepEqual(reference.panels.map(p => p.bbox), [
     [52, 58, 175, 79], [255, 81, 142, 142], [53, 144, 170, 95], [40, 252, 384, 152]
   ]);
@@ -127,5 +127,5 @@ test("layout fingerprints survive Windows line-ending conversion", () => {
 
 test("checked-in JSON, coordinate tables and mask PNGs match current sources", () => {
   const output = execFileSync(process.execPath, [path.join(__dirname, "measure-background.js"), "--check"], { encoding: "utf8" });
-  assert.match(output, /Verified 4 panels, 22 labels\/marks, 23 widget boxes/);
+  assert.match(output, /Verified 4 panels, 22 labels\/marks, 34 widget boxes/);
 });

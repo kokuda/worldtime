@@ -1,4 +1,4 @@
-# Watchface background generation
+# Watchface artwork generation
 
 The static face image [`assets/common.r/background.png`](../assets/common.r/background.png)
 (466×466) began as a generated image and has since been refined. This folder
@@ -22,6 +22,26 @@ can be layered on top with nothing showing through.
 
 - **Reference render:** [`reference/casio-reference-original.png`](../reference/casio-reference-original.png)
   — 782×652, the full watch on a blue background. This is the *only* input; keep it.
+
+## Curved city-name glyphs
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\generate-city-glyphs.ps1
+node --test tools\world-clock.test.js
+```
+
+The generator uses the bundled DSEG14 font through System.Drawing, with the
+character set, font size, rotation-safe canvas and ink colour from
+`utils/config/constants.js`. It supersamples the font outlines, retains alpha,
+and writes one PNG per character code under `assets/common.r/city-glyphs/`.
+These are generic letter assets, not hardcoded city names. No new dependency
+or font installation is required. Regenerate after changing font/size/colour.
+
+Runtime images rotate and reposition on the lower analog track; the renderer
+reuses a bounded widget pool and scrolls long names one character at a time.
+Geometry tests rotate every supported glyph at every supported label length
+and require its ink to stay inside measured P2 and outside the inner ring.
+The existing system-font label remains a fallback for unsupported characters.
 
 ## Pipeline (three steps)
 

@@ -8,6 +8,8 @@ import {
   FONT_7SEG,
   FONT_14SEG,
   FONT_WEATHER,
+  WORLD_CITY_GLYPH_CANVAS,
+  WORLD_CITY_MAX_GLYPHS,
 } from "../utils/config/constants";
 
 // The background (assets/common.r/background.png) is a photo-cropped Casio
@@ -135,7 +137,7 @@ export const CENTER_DOT = {
   color: COLOR_INK,
 };
 
-// Entire label box lies inside P2. It shares the dial with the hands by design.
+// System-font fallback for names outside the segmented glyph set.
 export const WORLD_CITY_TEXT = {
   x: X(281),
   y: Y(188),
@@ -148,6 +150,30 @@ export const WORLD_CITY_TEXT = {
   color: COLOR_INK,
   text: "",
 };
+
+export const worldCityGlyphLayout = (index, count) => {
+  const angle = ((count - 1) / 2 - index) * 9;
+  const radians = angle * Math.PI / 180;
+  const ux = -Math.sin(radians), uy = Math.cos(radians);
+  // Bisect the measured outer LCD and offset inner ring along each radial ray.
+  const dx = DIAL_CX - 326, dy = DIAL_CY - 152;
+  const projection = dx * ux + dy * uy;
+  const inner = projection + Math.sqrt((SEC_RING_R + 4) ** 2 - dx * dx - dy * dy + projection * projection);
+  const radius = (inner + 67) / 2;
+  const pivot = WORLD_CITY_GLYPH_CANVAS / 2;
+  return {
+    x: X(326 + radius * ux) - pivot,
+    y: Y(152 + radius * uy) - pivot,
+    center_x: pivot,
+    center_y: pivot,
+    angle,
+    src: "city-glyphs/32.png",
+  };
+};
+
+// Pooled images; shorter names recenter within the same lower arc.
+export const WORLD_CITY_GLYPHS = Array.from({ length: WORLD_CITY_MAX_GLYPHS },
+  (_, index) => worldCityGlyphLayout(index, WORLD_CITY_MAX_GLYPHS));
 
 // Inscribed touch square stays inside P2 and off the neighboring panels.
 export const WORLD_CITY_TAP = {

@@ -4,10 +4,11 @@ A [Zepp OS](https://docs.zepp.com/) watchface for the **Amazfit Active 3 Premium
 (466×466 round AMOLED), styled after the **Casio AE-1200WH "World Time"**
 digital watch.
 
-![Simulator preview with a simulated World Clock city](docs/background-regions/world-clock-simulator-fixture.png)
+![Curved LCD label with a simulated World Clock city](docs/background-regions/world-clock-curved-simulator.png)
 
 UI test capture with simulated city data; actual city synchronization still
-requires hardware validation.
+requires hardware validation. [Another scroll position](docs/background-regions/world-clock-curved-scroll.png)
+shows the continuing name and live seconds.
 
 ## Design
 
@@ -19,7 +20,8 @@ the live readouts are drawn on top of it:
 
 - **Analog sub-dial** (right) — live hour and minute hands with a small centre
   cap and seconds marker. Shows a configured World Clock city's time and its
-  name along the lower edge of the LCD. Tap the middle of the dial to cycle cities.
+  name in curved LCD lettering along the lower seconds track. Tap the middle
+  of the dial to cycle cities.
 - **Date + weather** (top-left panel) — `MON DD` with a weather icon and today's
   high temperature.
 - **Main digital time** (bottom panel) — large `HH:MM` with the 3-letter
@@ -68,11 +70,11 @@ city while running; removing it selects the first remaining city.
 | `page/index.js` | Watchface behaviour: creates the widgets, then updates the time/date/day/seconds and analog hands every second, refreshing battery, steps, and weather on their own cadences. |
 | `page/index.layout.common.js` | Proportional widget geometry (position/size), shared across the round targets. |
 | `page/index.r.layout.js` | Round-target layout entry point (re-exports the common layout). |
-| `utils/world-clock.js` | Validates World Clock data and tracks/cycles the selected city by identity. |
+| `utils/world-clock.js` | Validates World Clock data, tracks/cycles the selected city, and selects scrolling LCD frames. |
 | `setting/index.js` | Zepp-app settings page (the weather toggle). |
 | `utils/config/constants.js` | Colours, fonts, weather/day labels, and settings keys/defaults. |
 | `utils/config/device.js` | Device width/height helpers used by the layout. |
-| `assets/common.r/` | Baked `background.png`, hand/step/weather images, transparent city touch image, `icon.png`, and DSEG `fonts/`. |
+| `assets/common.r/` | Baked `background.png`, hand/step/weather images, generated `city-glyphs/`, transparent city touch image, `icon.png`, and DSEG `fonts/`. |
 | `tools/` | Historical background recipe, conservative tone processing and coordinate measurement/validation tools. |
 | `docs/background-regions/` | Measured source-image panel/text coordinates, protected masks, annotated atlas, and live-widget geometry. |
 | `AGENTS.md` | Guide for AI agents changing the face (construction model, invariants, workflow). |
@@ -106,8 +108,15 @@ process if you want to publish it.
 - The world map from the real AE-1200WH is shown as **static art**, not an
   interactive map. World time is displayed on the analog dial only; the
   bottom-right cell remains a daily **step counter**.
-- City names use the system font and scroll when too long. The label intentionally
-  shares the hands' lower sweep area, preserving the existing dial geometry.
+- City names use uppercase DSEG LCD glyphs curved between the inner ring and
+  outer LCD edge. Up to 11 characters appear at once; longer names advance one
+  character every two seconds, including a short gap before repeating. This
+  preserves readable lettering without squeezing the full name into the arc.
+  Selecting a city restarts its name from the beginning.
+- Names containing characters outside the LCD glyph set retain the full,
+  original system-font label with native horizontal scrolling. This fallback
+  shares the hands' lower sweep area; supported LCD names do not. The dial,
+  ring, hand pivots and background are unchanged.
   The touch target is a square inside the LCD, not its entire circular perimeter.
 - If the World Clock sensor fails or returns invalid data, the analog hands
   use local time with an explicit `CLOCK ERROR` label and a diagnostic log.

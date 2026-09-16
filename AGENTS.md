@@ -49,12 +49,12 @@ The face is built from **two layers**, and almost every change touches exactly o
 | `page/index.js` | **Behaviour**: creates the widgets once, then a 1 s timer updates them. Edit to change *what a readout shows* or *how often it refreshes*, or to add/remove a widget. |
 | `page/index.layout.common.js` | **Geometry**: every widget's position/size, plus the coordinate helpers. Edit to *move or resize* a readout. |
 | `page/index.r.layout.js` | Per-target (round) layout entry; just re-exports the common layout. Rarely edited. |
-| `utils/world-clock.js` | Validates configured World Clock cities and preserves/cycles selection by city identity. Pure logic; tested with the host Node runner. |
+| `utils/world-clock.js` | Validates configured World Clock cities, preserves/cycles selection, and computes timed LCD-name frames. Pure logic; tested with the host Node runner. |
 | `utils/config/constants.js` | **Single source of truth** for colours, fonts, weather text/glyph maps, day labels, and settings keys. Edit to restyle or relabel. |
 | `utils/config/device.js` | Device width/height (from `getDeviceInfo()`), used to scale the layout. |
 | `setting/index.js` | The **Zepp phone-app settings page**. Edit to add/remove a user-configurable option. |
 | `assets/common.r/` | The baked `background.png`, widget images (hands, icons), app `icon.png`, and the DSEG `fonts/`. |
-| `tools/` | Historical background recipe, conservative baseline-pinned tone processing, and read-only region measurement/atlas tools. |
+| `tools/` | Background recipe, tone processing, region measurement/atlas tools, and DSEG city-glyph generation. |
 | `docs/background-regions/` | Hash-pinned measurements of the current background: panel scanlines, protected areas, individual text masks, widget inventory and annotated images. Read before any localized image edit. |
 | `reference/` | The source reference image(s). Do not delete — they're the only input to the background pipeline. |
 
@@ -98,6 +98,14 @@ The face is built from **two layers**, and almost every change touches exactly o
   in `onDestroy` and stop the shared `tickTimer.id` so later ticks cannot recreate
   it after cleanup. Do not reset the scrolling label on every tick. Selection is
   in-memory; the main digital clock/date remain local.
+- **Curved city lettering is dynamic imagery.** `WORLD_CITY_GLYPHS` is a fixed
+  pool of square, rotation-safe images, positioned by `worldCityGlyphLayout`.
+  Its curve accounts for the nonconcentric inner ring and outer LCD. Test
+  actual rotated ink, not the transparent canvas boxes, against P2 and the
+  ring. Long names scroll at a fixed size; unsupported characters retain the
+  original system-font fallback. Regenerate `assets/common.r/city-glyphs/`
+  with `tools/generate-city-glyphs.ps1` after changing the LCD font, glyph size
+  or ink colour. Do not bake configured city names into the background.
 
 ## Making a change — decision guide
 

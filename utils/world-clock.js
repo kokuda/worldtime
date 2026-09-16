@@ -1,3 +1,20 @@
+import {
+  WORLD_CITY_CHARACTERS,
+  WORLD_CITY_MAX_GLYPHS,
+  WORLD_CITY_SCROLL_SECONDS,
+} from "./config/constants";
+
+export function worldCityFrame(label, elapsedSeconds) {
+  const uppercase = label.toUpperCase();
+  if ([...uppercase].some(character => WORLD_CITY_CHARACTERS.indexOf(character) < 0)) {
+    return { curved: false, text: label };
+  }
+  if (uppercase.length <= WORLD_CITY_MAX_GLYPHS) return { curved: true, text: uppercase };
+  const loop = uppercase + "   ";
+  const offset = Math.floor(Math.max(0, elapsedSeconds) / WORLD_CITY_SCROLL_SECONDS) % loop.length;
+  return { curved: true, text: (loop + loop).slice(offset, offset + WORLD_CITY_MAX_GLYPHS) };
+}
+
 export function isClockInteger(value, min, max) {
   return typeof value === "number" && value >= min && value <= max && Math.floor(value) === value;
 }

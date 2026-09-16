@@ -4,9 +4,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
+const configSource = fs.readFileSync(path.join(root, "utils", "config", "constants.js"), "utf8");
+const config = vm.runInNewContext(configSource.replace(/export /g, "") + "\n;({ " +
+  [...configSource.matchAll(/export const (\w+)/g)].map(m => m[1]).join(",") + " });");
 const source = fs.readFileSync(path.join(root, "utils", "world-clock.js"), "utf8");
-const { WorldClockSelection } = vm.runInNewContext(
-  source.replace(/export /g, "") + "\n;({ WorldClockSelection });"
+const { WorldClockSelection, worldCityFrame } = vm.runInNewContext(
+  source.replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "").replace(/export /g, "") +
+  "\n;({ WorldClockSelection, worldCityFrame });", config
 );
 const city = (name, code, hour, minute) => ({ city: name, cityCode: code, hour, minute });
 const entries = () => [
@@ -89,7 +93,7 @@ function watchfaceHarness(list = entries(), separateReceivers = false) {
   const hmUI = {
     align: { CENTER_H: 1, CENTER_V: 2, LEFT: 3, RIGHT: 4 }, text_style: { NONE: 0 },
     widget: Object.fromEntries(["IMG", "ARC", "FILL_RECT", "TEXT", "BUTTON", "STROKE_RECT"].map(x => [x, x])),
-    prop: { TEXT: "TEXT", ANGLE: "ANGLE", MORE: "MORE" },
+    prop: { TEXT: "TEXT", ANGLE: "ANGLE", MORE: "MORE", VISIBLE: "VISIBLE" },
     createWidget(type, props) {
       const result = { type, props, updates: [], setProperty(key, value) {
         this.updates.push({ key, value });
@@ -110,7 +114,7 @@ function watchfaceHarness(list = entries(), separateReceivers = false) {
   const code = fs.readFileSync(path.join(root, "page", "index.js"), "utf8")
     .replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "");
   vm.runInNewContext(code, {
-    ...values, ...geometry, hmUI, WorldClockSelection, WorldClock: Clock,
+    ...values, ...geometry, hmUI, WorldClockSelection, worldCityFrame, WorldClock: Clock,
     Logger: { getLogger: () => ({ log: text => logs.push(text) }) },
     getStorageSync: () => undefined,
     Weather: class { getForecast() { return {}; } },
@@ -129,7 +133,7 @@ function watchfaceHarness(list = entries(), separateReceivers = false) {
     }
   });
   face.onInit(); face.build();
-  return { face, list, logs, widgets, tick: () => interval(), stopped: () => stopped, destroyed: () => destroyed };
+  return { face, list, logs, widgets, geometry, tick: () => interval(), stopped: () => stopped, destroyed: () => destroyed };
 }
 
 test("tap changes only the analog city's time, and tick updates do not reset scrolling", () => {
@@ -169,7 +173,7 @@ test("city state survives separate lifecycle and method receivers", () => {
   assert.equal(h.face.worldClockState.label, "Kathmandu");
   h.tick();
   assert.equal(h.face.worldClockState.label, "Kathmandu");
-  assert.equal(h.face.w.worldCity.updates.length, 2);
+  assert.equal(h.face.w.worldCity.updates.length, 1);
   h.face.onDestroy();
   assert(h.stopped());
   assert(h.destroyed());
@@ -178,6 +182,81 @@ test("city state survives separate lifecycle and method receivers", () => {
   h.face.build();
   assert.equal(h.face.worldClockState.label, "San Francisco");
   assert.equal(h.face.w.worldCity.updates.length, 1);
+});
+
+test("LCD frame uppercases supported names and scrolls the complete long name with a gap", () => {
+  assert.equal(worldCityFrame("San Francisco", 0).text, "SAN FRANCIS");
+  assert.equal(worldCityFrame("Tokyo", 100).text, "TOKYO");
+  const name = "A VERY LONG CITY NAME";
+  const loop = name + "   ";
+  for (let offset = 0; offset < loop.length * 2; offset++) {
+    const frame = worldCityFrame(name, offset * config.WORLD_CITY_SCROLL_SECONDS);
+    assert.equal(frame.curved, true);
+    assert.equal(frame.text.length, config.WORLD_CITY_MAX_GLYPHS);
+    assert.equal(frame.text, (loop + loop).slice(offset % loop.length, offset % loop.length + config.WORLD_CITY_MAX_GLYPHS));
+  }
+  assert.equal(worldCityFrame("\u6771\u4eac", 0).curved, false);
+  assert.equal(worldCityFrame("Montr\u00e9al", 0).text, "Montr\u00e9al");
+});
+
+test("scrolling advances on elapsed time, resets for another city, and preserves non-LCD names", () => {
+  const h = watchfaceHarness([city("A VERY LONG CITY NAME", "LONG", 1, 15), city("Tokyo", "TYO", 9, 0)]);
+  const start = h.face.worldClockState.scrollStart;
+  const initial = h.face.worldClockState.frame;
+  h.face.updateAnalog(new Date(start + 1000));
+  assert.equal(h.face.worldClockState.frame, initial);
+  h.face.updateAnalog(new Date(start + 2000));
+  assert.equal(h.face.worldClockState.frame, worldCityFrame(h.list[0].city, 2).text);
+  h.face.updateAnalog(new Date(start + 2000), true);
+  assert.equal(h.face.worldClockState.frame, "TOKYO");
+  assert.equal(h.face.worldClockState.scrollStart, start + 2000);
+  assert.equal(h.face.w.worldCityGlyphs.filter(g => g.updates.filter(u => u.key === "VISIBLE").at(-1).value).length, 5);
+  h.list[1].city = "\u6771\u4eac";
+  h.tick();
+  assert.equal(h.face.w.worldCity.updates.at(-1).value, "\u6771\u4eac");
+  assert(h.face.w.worldCityGlyphs.every(g => !g.updates.filter(u => u.key === "VISIBLE").at(-1).value));
+});
+
+test("every rotated LCD glyph pixel fits P2 outside the inner seconds ring", () => {
+  const { measure, expandRuns } = require("./measure-background");
+  const { masks, reference } = measure();
+  const panel = expandRuns(masks.P2.footprintRuns, 466, 466);
+  const { readPNG } = require("./blank-panels");
+  const { geometry } = watchfaceHarness();
+  assert.deepEqual(fs.readdirSync(path.join(root, "assets", "common.r", "city-glyphs")).sort(),
+    [...config.WORLD_CITY_CHARACTERS].map(character => `${character.charCodeAt(0)}.png`).sort());
+  for (const character of config.WORLD_CITY_CHARACTERS) {
+    const image = readPNG(path.join(root, "assets", "common.r", "city-glyphs", `${character.charCodeAt(0)}.png`));
+    assert.equal(image.w, config.WORLD_CITY_GLYPH_CANVAS);
+    assert.equal(image.h, image.w);
+    let inkPixels = 0;
+    for (let i = 0; i < image.data.length; i += 4) {
+      if (image.data[i + 3]) inkPixels++;
+      if (!image.data[i + 3]) continue;
+      for (let channel = 0; channel < 3; channel++) {
+        const expected = (config.COLOR_INK >> ((2 - channel) * 8)) & 255;
+        assert.equal(image.data[i + channel], expected, "Regenerate glyphs after changing ink colour");
+      }
+    }
+    assert(character === " " ? inkPixels === 0 : inkPixels > 0, `Invalid glyph coverage: ${character}`);
+    for (let count = 1; count <= config.WORLD_CITY_MAX_GLYPHS; count++) {
+      for (let index = 0; index < count; index++) {
+        const glyph = geometry.worldCityGlyphLayout(index, count);
+        const radians = glyph.angle * Math.PI / 180;
+        for (let y = 0; y < image.h; y++) for (let x = 0; x < image.w; x++) {
+          if (!image.data[(y * image.w + x) * 4 + 3]) continue;
+          const dx = x + 0.5 - glyph.center_x, dy = y + 0.5 - glyph.center_y;
+          assert(Math.hypot(dx, dy) < image.w / 2 - 1, "Rotation canvas clips ink");
+          const xx = glyph.x - 6 + glyph.center_x + dx * Math.cos(radians) - dy * Math.sin(radians);
+          const yy = glyph.y - 8 + glyph.center_y + dx * Math.sin(radians) + dy * Math.cos(radians);
+          assert.equal(panel[Math.floor(yy) * 466 + Math.floor(xx)], 1, `${character} ${count}/${index} outside P2 at ${xx},${yy}`);
+          const [cx, cy] = reference.widgets.analogPivot;
+          assert(Math.hypot(xx - cx, yy - cy) >= reference.widgets.secondsRingRadius + 1,
+            `${character} ${count}/${index} overlaps inner ring at ${xx},${yy}`);
+        }
+      }
+    }
+  }
 });
 
 test("city label and transparent touch square stay inside measured P2", () => {
