@@ -2,6 +2,7 @@ import * as hmUI from "@zos/ui";
 import { log as Logger } from "@zos/utils";
 import { getStorageSync } from "@zos/storage";
 import { Weather, Battery, Step, WorldClock } from "@zos/sensor";
+import { getTimeFormat, TIME_FORMAT_24 } from "@zos/settings";
 import { createTimer, stopTimer } from "@zos/timer";
 import { WorldClockSelection, worldCityFrame } from "../utils/world-clock";
 
@@ -43,13 +44,10 @@ import {
   COLOR_INK,
   WEATHER_GLYPH,
   KEY_SHOW_WEATHER,
-  KEY_CLOCK_FORMAT,
-  CLOCK_FORMAT_24,
-  DEFAULT_CLOCK_FORMAT,
   WORLD_CLOCK_LOCAL_LABEL,
   WORLD_CLOCK_ERROR_LABEL,
 } from "../utils/config/constants";
-import { formatDigitalTime, normalizeClockFormat } from "../utils/time-format";
+import { formatDigitalTime } from "../utils/time-format";
 
 const logger = Logger.getLogger("world-time");
 
@@ -99,21 +97,23 @@ WatchFace({
   w: {},
   tickTimer: { id: null },
   showWeather: true,
-  clockFormat: DEFAULT_CLOCK_FORMAT,
   // Shared object survives Zepp's separate lifecycle/callback receivers.
   worldClockState: {
     sensor: null, selection: null, error: null, label: null,
     scrollStart: 0, frame: null, curved: null,
     mapKey: null, mapLongitude: null, mapError: null,
+    timeFormat: 12,
   },
 
   onInit() {
     logger.log("onInit");
     this.showWeather = readSetting(KEY_SHOW_WEATHER, "1") !== "0";
-    this.clockFormat = normalizeClockFormat(
-      readSetting(KEY_CLOCK_FORMAT, DEFAULT_CLOCK_FORMAT),
-      DEFAULT_CLOCK_FORMAT
-    );
+    try {
+      this.worldClockState.timeFormat = getTimeFormat();
+    } catch (e) {
+      logger.log(`system time format read failed: ${e}`);
+      this.worldClockState.timeFormat = 12;
+    }
     this.worldClockState.selection = new WorldClockSelection();
     this.worldClockState.error = null;
     this.worldClockState.label = null;
@@ -196,11 +196,11 @@ WatchFace({
     const m = now.getMinutes();
     const s = now.getSeconds();
 
-    const clockFormat = normalizeClockFormat(this.clockFormat, DEFAULT_CLOCK_FORMAT);
-    w.time.setProperty(hmUI.prop.TEXT, formatDigitalTime(h24, m, clockFormat));
+    const use24Hour = this.worldClockState.timeFormat === TIME_FORMAT_24;
+    w.time.setProperty(hmUI.prop.TEXT, formatDigitalTime(h24, m, use24Hour));
     w.h24.setProperty(
       hmUI.prop.TEXT,
-      clockFormat === CLOCK_FORMAT_24 ? "24H" : "12H"
+      use24Hour ? "24H" : "12H"
     );
     w.sec.setProperty(hmUI.prop.TEXT, pad2(s));
     w.date.setProperty(

@@ -83,10 +83,6 @@ export const WEATHER_GLYPH = [
 
 // Settings storage keys shared with setting/index.js.
 export const KEY_SHOW_WEATHER = "SHOW_WEATHER";
-export const KEY_CLOCK_FORMAT = "CLOCK_FORMAT";
-export const CLOCK_FORMAT_12 = "12";
-export const CLOCK_FORMAT_24 = "24";
-export const DEFAULT_CLOCK_FORMAT = CLOCK_FORMAT_12;
 
 export const WORLD_CLOCK_LOCAL_LABEL = "LOCAL";
 export const WORLD_CLOCK_ERROR_LABEL = "CLOCK ERROR";

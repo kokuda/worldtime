@@ -48,16 +48,13 @@ the panel's olive palette and frame.
 
 ## Configuration
 
-Open **Zepp app → Profile → (your watch) → Watchfaces → World Time
-→ Settings**:
+Open the watch's **Settings → Watch Face and Time**:
 
 - **Show local weather** — toggle the date panel's weather icon and temperature
   on or off. Weather comes from the on-device Weather sensor, synced by the Zepp
   app for your phone's location — no API keys, network calls, or other setup.
-- **Use 24-hour clock** — switch the main local digital time between 24-hour
-  (`00:00`–`23:59`) and 12-hour (`12:00`–`11:59`) display. It defaults to
-  12-hour time. The analog World Clock dial, date, seconds, and other readouts
-  are unchanged.
+- **12/24-hour time** — the face follows the system setting automatically. The
+  analog World Clock dial, date, seconds, and other readouts are unchanged.
 
 Configure and sync cities using the watch's **World Clock** feature. The analog
 dial sorts that list west-to-east by geographic longitude; there is no separate

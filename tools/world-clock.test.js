@@ -202,7 +202,7 @@ test("malformed reads throw without changing the current selection; later reads 
 });
 
 function watchfaceHarness(list = entries(), separateReceivers = false, nativeClock = false,
-  locateCity = worldCityLongitude, storage = {}) {
+  locateCity = worldCityLongitude, systemTimeFormat = 12) {
   let face, interval, stopped = false, destroyed = false;
   const logs = [], widgets = [], angles = [];
   const layout = fs.readFileSync(path.join(root, "page", "index.layout.common.js"), "utf8");
@@ -213,7 +213,7 @@ function watchfaceHarness(list = entries(), separateReceivers = false, nativeClo
   const timeFormatValues = vm.runInNewContext(
     timeFormat.replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "")
       .replace(/export /g, "") +
-      "\n;({ normalizeClockFormat, formatDigitalTime });",
+      "\n;({ formatDigitalTime });",
     values
   );
   const hmUI = {
@@ -244,11 +244,13 @@ function watchfaceHarness(list = entries(), separateReceivers = false, nativeClo
     .replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "");
   vm.runInNewContext(code, {
     ...values, ...timeFormatValues, ...geometry, hmUI, worldCityFrame, WorldClock: Clock,
+    getTimeFormat: () => systemTimeFormat,
+    TIME_FORMAT_24: 24,
     WorldClockSelection: class extends WorldClockSelection {
       constructor() { super(locateCity); }
     },
     Logger: { getLogger: () => ({ log: text => logs.push(text) }) },
-    getStorageSync: key => storage[key],
+    getStorageSync: () => undefined,
     Weather: class { getForecast() { return {}; } },
     Battery: class { getCurrent() { return 70; } },
     Step: class { getCurrent() { return 300; } },
@@ -268,14 +270,12 @@ function watchfaceHarness(list = entries(), separateReceivers = false, nativeClo
   return { face, list, logs, widgets, geometry, tick: () => interval(), stopped: () => stopped, destroyed: () => destroyed };
 }
 
-test("main digital clock defaults to 12-hour and honors a quoted 24-hour setting", () => {
+test("main digital clock follows the watch system 12/24-hour setting", () => {
   const twelve = watchfaceHarness();
   assert.equal(twelve.face.w.h24.updates.at(-1).value, "12H");
   assert.match(twelve.face.w.time.updates.at(-1).value, /^(0[1-9]|1[0-2]):[0-5]\d$/);
 
-  const twentyFour = watchfaceHarness(
-    entries(), false, false, worldCityLongitude, { CLOCK_FORMAT: '"24"' }
-  );
+  const twentyFour = watchfaceHarness(entries(), false, false, worldCityLongitude, 24);
   assert.equal(twentyFour.face.w.h24.updates.at(-1).value, "24H");
   assert.match(twentyFour.face.w.time.updates.at(-1).value, /^(?:[01]\d|2[0-3]):[0-5]\d$/);
 });
