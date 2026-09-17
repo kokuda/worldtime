@@ -5,6 +5,7 @@ import {
   COLOR_INK,
   COLOR_GHOST,
   COLOR_LCD_DIVIDER,
+  COLOR_MAP_MERIDIAN,
   FONT_7SEG,
   FONT_14SEG,
   FONT_WEATHER,
@@ -140,6 +141,29 @@ export const CENTER_DOT = {
 };
 
 const artworkScale = Math.floor(BASE * W / ASSET_DESIGN_WIDTH) / BASE;
+// Equirectangular map bounds in background source pixels, matching its generator.
+export const WORLD_MAP_PROJECTION = { left: 61, top: 155, right: 211, bottom: 231 };
+export const worldMapLineLayout = (longitude) => {
+  const left = Math.ceil(BACKGROUND.x + WORLD_MAP_PROJECTION.left * artworkScale);
+  const right = Math.floor(BACKGROUND.x + WORLD_MAP_PROJECTION.right * artworkScale);
+  const top = Math.ceil(BACKGROUND.y + WORLD_MAP_PROJECTION.top * artworkScale);
+  const bottom = Math.floor(BACKGROUND.y + WORLD_MAP_PROJECTION.bottom * artworkScale);
+  const width = Math.max(1, px(2));
+  const meridian = BACKGROUND.x +
+    (WORLD_MAP_PROJECTION.left + (longitude + 180) / 360 *
+      (WORLD_MAP_PROJECTION.right - WORLD_MAP_PROJECTION.left)) * artworkScale;
+  return {
+    x: Math.max(left, Math.min(right - width, Math.round(meridian - width / 2))),
+    y: top,
+    w: width,
+    h: bottom - top,
+  };
+};
+export const WORLD_MAP_LINE = {
+  ...worldMapLineLayout(0),
+  color: COLOR_MAP_MERIDIAN,
+};
+
 const glyphCanvas = Math.floor(WORLD_CITY_GLYPH_CANVAS * W / ASSET_DESIGN_WIDTH);
 export const WORLD_CITY_ARC = {
   centerX: BACKGROUND.x + 326 * artworkScale,

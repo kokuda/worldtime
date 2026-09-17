@@ -1,7 +1,7 @@
 param([string]$Out = "$PSScriptRoot\..\assets\common.r\icon.png")
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$source = [System.Drawing.Image]::FromFile("$PSScriptRoot\..\docs\background-regions\world-clock-device.png")
+$source = [System.Drawing.Image]::FromFile("$PSScriptRoot\..\reference\watchface-icon-source.png")
 try {
   if ($source.Width -ne 466 -or $source.Height -ne 466) {
     throw 'The icon source must be the approved 466x466 hardware screenshot.'

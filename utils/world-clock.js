@@ -53,7 +53,7 @@ export class WorldClockSelection {
       }
       const city = info.city.trim();
       const code = typeof info.cityCode === "string" ? info.cityCode.trim() : "";
-      cities.push({ key: code || city, city, hour: info.hour, minute: info.minute });
+      cities.push({ key: code || city, city, cityCode: code, hour: info.hour, minute: info.minute });
     }
 
     const selected = cities.findIndex(city => city.key === this.selectedKey);

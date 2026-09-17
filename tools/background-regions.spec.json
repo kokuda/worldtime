@@ -1,5 +1,5 @@
 {
-  "sourceSha256": "3af90005264cf72d8722ad3bcde93c432bd146bd911f37a57f8a920377a81ce7",
+  "sourceSha256": "0e7c5c79d69f277cd4b0c7df73eef2dfce42f17c508e497cc036651b001beff6",
   "width": 466,
   "height": 466,
   "foregroundThreshold": 25,
@@ -7,7 +7,7 @@
   "panels": [
     {"id":"P1","name":"Upper-left date/weather LCD","seed":[150,100],"expectedBounds":[52,58,175,79]},
     {"id":"P2","name":"Upper-right analog LCD","seed":[326,152],"expectedBounds":[255,81,142,142]},
-    {"id":"P3","name":"World map (including its grid, land and frame)","seed":[140,220],"expectedBounds":[53,144,170,95]},
+    {"id":"P3","name":"World map (grid-free land, ocean and preserved frame)","seed":[140,220],"expectedBounds":[53,144,170,95]},
     {"id":"P4","name":"Main lower LCD","seed":[230,320],"expectedBounds":[40,252,384,152]}
   ],
   "labels": [

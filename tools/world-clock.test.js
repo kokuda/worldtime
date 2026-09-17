@@ -12,6 +12,13 @@ const { WorldClockSelection, worldCityFrame } = vm.runInNewContext(
   source.replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "").replace(/export /g, "") +
   "\n;({ WorldClockSelection, worldCityFrame });", config
 );
+const locationData = fs.readFileSync(path.join(root, "utils", "data", "world-city-locations.js"), "utf8");
+const locationSource = fs.readFileSync(path.join(root, "utils", "world-city-location.js"), "utf8");
+const { worldCityLongitude } = vm.runInNewContext(
+  locationData.replace(/export /g, "") + "\n" +
+  locationSource.replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "").replace(/export /g, "") +
+  "\n;({ worldCityLongitude });"
+);
 const city = (name, code, hour, minute) => ({ city: name, cityCode: code, hour, minute });
 const entries = () => [
   city("San Francisco", "SFO", 23, 59),
@@ -19,6 +26,10 @@ const entries = () => [
   city("Tokyo", "TYO", 15, 30)
 ];
 const sensor = list => ({ getCount: () => list.length, getInfo: i => list[i] });
+const fixtureLongitude = record => {
+  const coordinates = { SFO: -122.4194, KTM: 85.324, TYO: 139.6917, LON: -0.1278 };
+  return Object.hasOwn(coordinates, record.cityCode) ? coordinates[record.cityCode] : null;
+};
 const firmwareSensor = list => ({
   instance: {
     list,
@@ -134,7 +145,8 @@ test("malformed reads throw without changing the current selection; later reads 
   assert.equal(selection.read(data).key, "SFO");
 });
 
-function watchfaceHarness(list = entries(), separateReceivers = false, nativeClock = false) {
+function watchfaceHarness(list = entries(), separateReceivers = false, nativeClock = false,
+  locateCity = worldCityLongitude) {
   let face, interval, stopped = false, destroyed = false;
   const logs = [], widgets = [], angles = [];
   const layout = fs.readFileSync(path.join(root, "page", "index.layout.common.js"), "utf8");
@@ -169,6 +181,7 @@ function watchfaceHarness(list = entries(), separateReceivers = false, nativeClo
     .replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "");
   vm.runInNewContext(code, {
     ...values, ...geometry, hmUI, WorldClockSelection, worldCityFrame, WorldClock: Clock,
+    worldCityLongitude: locateCity,
     Logger: { getLogger: () => ({ log: text => logs.push(text) }) },
     getStorageSync: () => undefined,
     Weather: class { getForecast() { return {}; } },
@@ -256,6 +269,129 @@ test("firmware compatibility supports face taps, error recovery and sensor clean
   h.face.onDestroy();
   assert(h.stopped());
   assert(h.destroyed());
+});
+
+test("selection preserves the source city code separately from its fallback identity", () => {
+  const selection = new WorldClockSelection();
+  assert.equal(selection.read(sensor([city(" London ", " LON ", 12, 0)])).cityCode, "LON");
+  const result = selection.read(sensor([city("London", "", 12, 0)]));
+  assert.equal(result.key, "London");
+  assert.equal(result.cityCode, "");
+});
+
+test("one map meridian follows the analog selection without moving on ordinary ticks or DST", () => {
+  const lookups = [];
+  const h = watchfaceHarness(entries(), true, true, record => {
+    lookups.push(record.cityCode);
+    return fixtureLongitude(record);
+  });
+  const marker = h.face.w.worldMapLine;
+  const widgets = h.widgets.length;
+  const lastPosition = () => marker.updates.filter(update => update.key === "MORE").at(-1).value;
+  assert.equal(marker.updates.at(-1).value, true);
+  assert.deepEqual(lastPosition(), h.geometry.worldMapLineLayout(-122.4194));
+  h.tick();
+  h.list[0].hour = 1;
+  h.list[0].timeZoneHour = -7;
+  h.tick();
+  assert.deepEqual(lookups, ["SFO"], "Lookup is cached by city identity, not time or UTC offset");
+  const west = lastPosition().x;
+  h.face.w.worldCityTap.props.click_func();
+  assert.equal(h.face.worldClockState.label, "Kathmandu");
+  assert.deepEqual(lastPosition(), h.geometry.worldMapLineLayout(85.324));
+  assert(lastPosition().x > west);
+  h.face.w.worldCityTap.props.click_func();
+  assert.deepEqual(lastPosition(), h.geometry.worldMapLineLayout(139.6917));
+  h.face.w.worldCityTap.props.click_func();
+  assert.equal(lastPosition().x, west);
+  assert.equal(h.widgets.length, widgets, "City changes must reuse one existing marker");
+});
+
+test("the real offline lookup connects a firmware city record to its geographic meridian", () => {
+  const h = watchfaceHarness([city("Vancouver", "YVR", 15, 23), city("Kathmandu", "KTM", 4, 8)],
+    true, true);
+  assert.equal(h.face.worldClockState.mapLongitude, -123.11934);
+  const marker = h.face.w.worldMapLine;
+  assert.deepEqual(marker.updates.filter(update => update.key === "MORE").at(-1).value,
+    h.geometry.worldMapLineLayout(-123.11934));
+  h.face.w.worldCityTap.props.click_func();
+  assert.equal(h.face.worldClockState.mapLongitude, 85.3206);
+  assert.equal(h.face.worldClockState.label, "Kathmandu");
+  assert.equal(marker.updates.at(-1).value, true);
+});
+
+test("unknown cities hide the map line and log once without changing the city's clock", () => {
+  const h = watchfaceHarness([city("Unmapped city", "UNKNOWN", 10, 15), entries()[0]]);
+  assert.equal(h.face.worldClockState.label, "Unmapped city");
+  assert.equal(h.face.w.worldMapLine.updates.at(-1).value, false);
+  assert.equal(h.face.w.hourHand.updates.at(-1).value, 307.5);
+  h.tick(); h.tick();
+  assert.equal(h.logs.filter(text => text.includes("world map unavailable")).length, 1);
+  h.face.w.worldCityTap.props.click_func();
+  assert.equal(h.face.w.worldMapLine.updates.at(-1).value, true);
+  assert(h.logs.includes("world map recovered"));
+});
+
+test("empty lists and sensor errors remove stale meridians, and recovery restores them", () => {
+  const h = watchfaceHarness();
+  h.list[0].hour = NaN;
+  h.tick();
+  assert.equal(h.face.worldClockState.label, "CLOCK ERROR");
+  assert.equal(h.face.w.worldMapLine.updates.at(-1).value, false);
+  assert.equal(h.face.worldClockState.mapLongitude, null);
+  h.list[0].hour = 12;
+  h.tick();
+  assert.equal(h.face.w.worldMapLine.updates.at(-1).value, true);
+  h.list.length = 0;
+  h.tick();
+  assert.equal(h.face.worldClockState.label, "LOCAL");
+  assert.equal(h.face.w.worldMapLine.updates.at(-1).value, false);
+  h.list.push(entries()[0]);
+  h.face.onDestroy(); h.face.onInit(); h.face.build();
+  assert.equal(h.face.w.worldMapLine.updates.at(-1).value, true);
+});
+
+test("coordinate lookup failures stay distinct from World Clock failures", () => {
+  for (const result of [NaN, Infinity, -181, 181, "0", undefined]) {
+    const h = watchfaceHarness(entries(), false, false, () => result);
+    assert.equal(h.face.worldClockState.label, "San Francisco");
+    assert.equal(h.face.w.worldMapLine.updates.at(-1).value, false);
+    assert(h.logs.some(text => text.includes("Invalid city longitude")));
+  }
+  const h = watchfaceHarness(entries(), false, false, () => { throw new Error("lookup broken"); });
+  assert.equal(h.face.worldClockState.label, "San Francisco");
+  assert.equal(h.face.w.worldMapLine.updates.at(-1).value, false);
+  assert(h.logs.some(text => text.includes("lookup broken")));
+});
+
+test("geographic meridians map west to east and remain inside the rendered map panel", () => {
+  const { measure, expandRuns } = require("./measure-background");
+  const panel = expandRuns(measure().masks.P3.footprintRuns, 466, 466);
+  const { geometry } = watchfaceHarness();
+  const { left, top, right, bottom } = geometry.WORLD_MAP_PROJECTION;
+  assert.deepEqual([left, top, right - left, bottom - top],
+    require("./map-grid.spec.json").projection.sourceBounds,
+    "The widget and baked geography must use identical projection bounds");
+  const west = geometry.worldMapLineLayout(-180);
+  const east = geometry.worldMapLineLayout(180);
+  const greenwich = geometry.worldMapLineLayout(0);
+  assert(east.x > west.x);
+  assert(Math.abs(greenwich.x - (west.x + east.x) / 2) <= 1);
+  let previous = west.x;
+  for (let longitude = -180; longitude <= 180; longitude += 0.5) {
+    const line = geometry.worldMapLineLayout(longitude);
+    assert(line.x >= previous);
+    assert.equal(line.w, 2);
+    assert.equal(line.y, west.y);
+    assert.equal(line.h, west.h);
+    for (let y = line.y; y < line.y + line.h; y++) for (let x = line.x; x < line.x + line.w; x++) {
+      const sourceX = (x + 0.5 - geometry.BACKGROUND.x) / geometry.WORLD_CITY_ARC.artworkScale;
+      const sourceY = (y + 0.5 - geometry.BACKGROUND.y) / geometry.WORLD_CITY_ARC.artworkScale;
+      assert.equal(panel[Math.floor(sourceY) * 466 + Math.floor(sourceX)], 1,
+        `Meridian at ${longitude} leaves P3`);
+    }
+    previous = line.x;
+  }
 });
 
 test("LCD frame uppercases supported names and scrolls the complete long name with a gap", () => {

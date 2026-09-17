@@ -4,14 +4,6 @@ A [Zepp OS](https://docs.zepp.com/) watchface for the **Amazfit Active 3 Premium
 (466×466 round AMOLED), styled after the **Casio AE-1200WH "World Time"**
 digital watch.
 
-![World Clock city on the Active 3 Premium](docs/background-regions/world-clock-device.png)
-
-Current approved rendering on the Active 3 Premium, showing London time on
-the analog dial and local digital time. The larger city lettering, smaller
-inner ring and slimmer ochre seconds marker were verified on the real watch
-and approved by the user. City cycling and reported times were also verified
-against the watch's World Clock app.
-
 ## Design
 
 The layout mirrors the AE-1200WH's LCD as closely as a round display allows.
@@ -29,6 +21,9 @@ dividers are widgets drawn on top:
   unchanged by these readability adjustments.
 - **Date + weather** (top-left panel) — `MON DD` with a weather icon and today's
   high temperature.
+- **World map** (left) — grid-free land/ocean artwork with one vertical
+  meridian for the analog clock's selected city. The line follows geographic
+  longitude, not the city's UTC offset or daylight-saving adjustment.
 - **Main digital time** (bottom panel) — large `HH:MM` with the 3-letter
   day-of-week to its left and a `24H` marker plus running seconds to its right.
   A faint "ghost" segment layer sits behind the digits for the authentic
@@ -36,17 +31,19 @@ dividers are widgets drawn on top:
 - **Battery** (bottom-left cell) — a battery pictograph and percentage.
 - **Steps** (bottom-right cell) — the day's step total with a footprints icon.
 
-The world map from the real AE-1200WH is kept as static art on the left. Colours
+The map artwork is static; its selected-city meridian is a live widget. Colours
 and the DSEG LCD fonts are centralized in `utils/config/constants.js` if you want
 to tweak the look (e.g. an inverted/dark palette that's kinder to AMOLED battery
 life).
 
-The background uses a restrained, black-preserving tone curve: LCD/map regions
+The background uses a restrained, black-preserving tone curve: LCD regions
 are about 10–11% brighter and printed lettering about 9–10% brighter in mean
 encoded luma. Shadows, orange/silver hues and soft edges remain intact; the
 ghost segments track the lighter LCD while live ink stays dark. See the
 [measured tone review](docs/background-regions/tone.md) for the reproducible
-recipe and preserved baseline.
+recipe and preserved baseline. The map interior is subsequently replaced with
+grid-free [Natural Earth geography](reference/world-map/README.md), retaining
+the panel's olive palette and frame.
 
 ## Configuration
 
@@ -67,6 +64,16 @@ shows local time and `LOCAL`. Selection lasts for the current watchface instance
 reopening the face starts at the first city. Reordering preserves the selected
 city while running; removing it selects the first remaining city.
 
+The map uses a bundled offline city-coordinate lookup, with no network or
+location permission. Unknown or ambiguous cities show no meridian and log a
+map diagnostic; their analog clock continues normally. The line is also hidden
+for `LOCAL` or `CLOCK ERROR`, since neither identifies a configured city.
+The lookup uses [GeoNames city data](reference/world-city-locations/README.md),
+licensed CC BY 4.0. It covers 6,275 cities through unambiguous names, plus
+verified code/name aliases; it is not a complete list of every watch city.
+The map was checked with western, Greenwich and eastern simulator cities,
+unknown-city hiding, and a real-watch Vancouver selection.
+
 ## Project structure
 
 | Path | Purpose |
@@ -76,12 +83,13 @@ city while running; removing it selects the first remaining city.
 | `page/index.layout.common.js` | Proportional widget geometry (position/size), shared across the round targets. |
 | `page/index.r.layout.js` | Round-target layout entry point (re-exports the common layout). |
 | `utils/world-clock.js` | Handles the firmware's World Clock method mismatch, validates city data, tracks/cycles the selected city, and selects scrolling LCD frames. |
+| `utils/world-city-location.js` | Resolves configured cities to geographic longitude using bundled offline data; rejects unknown or ambiguous matches. |
 | `setting/index.js` | Zepp-app settings page (the weather toggle). |
 | `utils/config/constants.js` | Colours, fonts, weather/day labels, and settings keys/defaults. |
 | `utils/config/device.js` | Device width/height helpers used by the layout. |
 | `assets/common.r/` | Baked `background.png`, hand/step/weather images, generated `city-glyphs/`, transparent city touch image, `icon.png`, and DSEG `fonts/`. |
 | `tools/` | Historical background recipe, conservative tone processing, coordinate measurement/validation, and city-glyph/seconds-marker generators. |
-| `docs/background-regions/` | Measured source-image panel/text coordinates, protected masks, annotated atlas, and live-widget geometry. |
+| `docs/background-regions/` | Measured source-image panel/text coordinates, scanline masks, generation recipes, and live-widget geometry. |
 | `AGENTS.md` | Guide for AI agents changing the face (construction model, invariants, workflow). |
 
 ## Building
@@ -110,9 +118,11 @@ process if you want to publish it.
 
 ## Notes / limitations
 
-- The world map from the real AE-1200WH is shown as **static art**, not an
-  interactive map. World time is displayed on the analog dial only; the
-  bottom-right cell remains a daily **step counter**.
+- The map line is a city meridian, not a political time-zone boundary. Cities
+  at different longitudes may share a time zone; daylight-saving changes
+  alter their clocks but do not move their geographic positions. At this map
+  size, nearby cities can share the same rendered pixel column. The map is
+  not a separate touch target; tap the analog dial to change both displays.
 - City names use uppercase DSEG LCD glyphs curved between the inner ring and
   outer LCD edge, following a circle concentric with the rendered background.
   The DSEG font size is 16; up to 13 characters appear at once, so

@@ -1,8 +1,10 @@
 # Background coordinate atlas
 
-This is the measured reference for the **conservatively lightened**
+This is the measured reference for the **conservatively lightened, grid-free-map**
 [`background.png`](../../assets/common.r/background.png). The [tone review](tone.md) records the preserved
-`e1768c5` baseline, curve, comparisons and geometry revalidation.
+`e1768c5` baseline, curve and geometry revalidation.
+The subsequent [localized map refinement](map-grid.md) removes the baked
+graticule without changing any pixels outside its traced P3 interior.
 It distinguishes the printed artwork from live
 widget geometry. Nothing in this atlas changes how the watchface renders.
 
@@ -10,21 +12,16 @@ widget geometry. Nothing in this atlas changes how the watchface renders.
 
 - [Coordinate tables](coordinates.md): four LCD/map panels, all 22 printed
   labels/marks (including all twelve analog numerals), and the live widget boxes.
-- [Annotated overview](overview.png): source-coordinate grid, traced panel
-  outlines, text bounding boxes, and the two different analog centers.
-- [Label contact sheet](labels.png): original label crops beside their
-  individual foreground candidates, enlarged without smoothing.
 - [Machine-readable reference](regions.json): boxes, centers, edge samples,
   measurement method, uncertainty, and SHA-256 fingerprints (raw source PNG;
   LF-normalized layout text, so a Windows checkout does not invalidate it).
 - [Scanline masks](masks.json): complete per-panel footprints and protection
   masks, plus individual text/mark candidates.
-- [Protected panels](protected-panels.png): white means **do not modify** during
-  a bezel/text edit. Black does **not** mean "safe to brighten everything."
-- [Label candidates](label-candidates.png): combined binary overview of the
-  measured text/mark foreground, **not a ready-made recoloring alpha mask**.
+- [Map projection and edit mask](map-grid.json): geographic mapping and exact
+  inset P3 scanlines used to generate the grid-free map.
 
-![Measured regions](overview.png)
+Optional annotated overviews, crops and rendered masks can be generated into
+ignored `_investigate/` for an edit. They are not retained as documentation.
 
 ## Coordinates: do not mix these three spaces
 
@@ -68,8 +65,7 @@ center difference after image resizing.
 
 These values describe the finalized layout for the **466x466** target.
 The revised visuals were verified on the Active 3 Premium and approved by the
-user; the [current hardware capture](world-clock-device.png) shows the larger
-London label, smaller inner ring and ochre seconds marker.
+user.
 
 | Element | Current geometry |
 | --- | --- |
@@ -81,7 +77,7 @@ London label, smaller inner ring and ochre seconds marker.
 | Seconds-marker ink | Source radii **49..70**, angular span **5.4°**, roughly **5–7px** wide; solid reference-sampled ochre `COLOR_SECOND_MARKER = 0x704f28`. |
 | Seconds-marker image | **150px** source canvas packaged at **145px**, image-space pivot **(72,72)**, retaining the existing live hand centre. |
 
-The hour/minute hands, centre dot and static background are unchanged. The
+The hour/minute hands and centre dot are unchanged. The
 seconds marker replaces the previous dark 9px-wide block (source radii 55..68);
 its shape is reproduced by `tools\generate-second-marker.js`.
 
@@ -106,7 +102,7 @@ its measurement rule rather than presenting arbitrary rounded geometry as fact:
   scanline and label candidate remains identical to the reviewed baseline.
 - **Panel footprint:** four-connected flood from a reviewed interior seed,
   then fill each row between its first and last selected pixel. These panels
-  have horizontally convex silhouettes. This includes dark grid/land pixels
+  have horizontally convex silhouettes. This includes dark land pixels
   and enclosed holes in the map, without closing/dilating into neighboring art.
 - **Panel protection:** footprint dilated outward by a **2-source-pixel disk**.
   Use this conservative exclusion for text edits, including the map.
@@ -123,7 +119,8 @@ its measurement rule rather than presenting arbitrary rounded geometry as fact:
 Scanlines in `masks.json` are `[y,xStart,xEnd]`, with **both x endpoints
 inclusive**. Unlike a box or a fitted circle, they follow the measured contour
 on every row. Panel masks have `footprintRuns` and `protectedRuns`; label masks
-have `foregroundRuns`. The included monochrome PNGs are 466x466, with white=1.
+have `foregroundRuns`. These numeric masks are authoritative; disposable
+monochrome previews, when requested, use white=1.
 
 ### Important distinctions discovered here
 
@@ -162,7 +159,7 @@ have `foregroundRuns`. The included monochrome PNGs are 466x466, with white=1.
    at or above 25 and excludes fainter ones. A solid fill would thicken strokes,
    close counters and recreate the blown-out lettering problem.
 4. A **localized bezel/text** color/coverage treatment must keep changes out of
-   `protected-panels.png`. For each candidate output, compare it against the
+   each panel's `protectedRuns` in `masks.json`. For each candidate output, compare it against the
    original and assert **zero changed protected pixels**.
 5. Preserve the original coverage/edge gradients or develop a separately
    reviewed glyph-specific mask. Do not dilate or blur a text mask across a
@@ -196,8 +193,11 @@ node tools\measure-background.js --check
 node --test tools\measure-background.test.js
 node --test tools\lighten-background.test.js
 
-# Regenerate documentation/masks only; never writes the source asset:
+# Regenerate numeric documentation/masks only; never writes the source asset:
 node tools\measure-background.js
+
+# Optional visual working files in ignored _investigate\background-regions:
+node tools\measure-background.js --visuals
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\render-background-regions.ps1
 ```
 
@@ -211,5 +211,6 @@ If the background is deliberately replaced or reframed, visually review new
 seeds, text ROIs/polygons and threshold sensitivity in
 [`background-regions.spec.json`](../../tools/background-regions.spec.json)
 **before** changing its pinned hash/expected panel bounds. Re-measure, inspect
-the atlas, update this guide if necessary, and commit the matching data/images.
+the atlas, update this guide if necessary, and commit the matching data and
+production artwork, not disposable visual evidence.
 Do not update the hash simply to silence the stale-reference error.

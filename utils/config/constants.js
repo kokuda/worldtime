@@ -28,6 +28,7 @@ export const COLOR_INK = 0x22251c;
 export const COLOR_GHOST = 0x9aa093;
 export const COLOR_LCD_DIVIDER = 0x4a564e;
 export const COLOR_SECOND_MARKER = 0x704f28;
+export const COLOR_MAP_MERIDIAN = COLOR_SECOND_MARKER;
 export const SECOND_MARKER_CANVAS = 150;
 export const SECOND_MARKER_INNER_RADIUS = 49;
 export const SECOND_MARKER_OUTER_RADIUS = 70;

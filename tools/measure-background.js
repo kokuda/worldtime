@@ -346,7 +346,7 @@ The rendered LCD center is therefore approximately
 
 Boxes tightly enclose the selected foreground pixels at ${reference.method.foreground},
 after panel protection. Fainter halos are excluded.
-Full original crops and individual candidate masks: [labels.png](labels.png).
+Exact individual candidate masks are stored as scanlines in [masks.json](masks.json).
 The \`pwr on\` ROI uses a polygon to avoid including the nearby printed 15.
 
 | ID | Printed item | Existing tone | Bounding box | Candidate pixels |
@@ -393,8 +393,11 @@ They are not separate editing targets. Complete details and edge-threshold sensi
 }
 
 function main() {
-  assert(process.argv.slice(2).every(arg => arg === "--check"), "Usage: node tools\\measure-background.js [--check]");
+  assert(process.argv.slice(2).every(arg => ["--check", "--visuals"].includes(arg)),
+    "Usage: node tools\\measure-background.js [--check | --visuals]");
   const check = process.argv.includes("--check");
+  const visuals = process.argv.includes("--visuals");
+  assert(!(check && visuals), "Visual previews are generated separately from read-only checks");
   const { reference, masks, image } = measure();
   const files = {
     "regions.json": serialize(reference),
@@ -407,20 +410,18 @@ function main() {
     if (check) assert.equal(fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"), content, `Stale reference: ${name}`);
     else fs.writeFileSync(file, content);
   }
-  const protectedMask = new Uint8Array(image.w * image.h), textMask = protectedMask.slice();
-  for (const [id, record] of Object.entries(masks)) {
-    const target = id.startsWith("P") ? protectedMask : textMask;
-    const runs = record.protectedRuns || record.foregroundRuns;
-    const mask = expandRuns(runs, image.w, image.h);
-    mask.forEach((v, i) => { if (v) target[i] = 1; });
-  }
-  for (const [name, mask] of [["protected-panels.png", protectedMask], ["label-candidates.png", textMask]]) {
-    const generated = maskImage(mask, image), file = path.join(OUTPUT, name);
-    if (check) {
-      const saved = readPNG(file);
-      assert.equal(saved.w, generated.w); assert.equal(saved.h, generated.h);
-      assert.deepEqual(saved.data, generated.data, `Stale mask: ${name}`);
-    } else writePNG(file, generated);
+  if (visuals) {
+    const directory = path.join(ROOT, "_investigate", "background-regions");
+    fs.mkdirSync(directory, { recursive: true });
+    const protectedMask = new Uint8Array(image.w * image.h), textMask = protectedMask.slice();
+    for (const [id, record] of Object.entries(masks)) {
+      const target = id.startsWith("P") ? protectedMask : textMask;
+      const mask = expandRuns(record.protectedRuns || record.foregroundRuns, image.w, image.h);
+      mask.forEach((v, i) => { if (v) target[i] = 1; });
+    }
+    for (const [name, mask] of [["protected-panels.png", protectedMask], ["label-candidates.png", textMask]]) {
+      writePNG(path.join(directory, name), maskImage(mask, image));
+    }
   }
   console.log(`${check ? "Verified" : "Measured"} ${reference.panels.length} panels, ${reference.labels.length} labels/marks, ${reference.widgets.items.length} widget boxes.`);
   for (const p of reference.panels) console.log(`${p.id} ${p.name}: ${p.bbox}`);

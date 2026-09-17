@@ -38,7 +38,8 @@ The face is built from **two layers**, and almost every change touches exactly o
 
 2. **Widgets drawn on top** — created in `page/index.js`. These include the
    readouts that change (time, seconds, date, day, analog
-   hands + centre cap, world city, battery, steps, weather). A transparent button
+   hands + centre cap, world city, selected-city map meridian, battery, steps,
+   weather). A transparent button
    over the middle of the analog LCD cycles cities. The inner analog seconds ring
    and lower LCD cell dividers are also widgets, not background pixels.
 
@@ -51,15 +52,28 @@ The face is built from **two layers**, and almost every change touches exactly o
 | `page/index.layout.common.js` | **Geometry**: every widget's position/size, plus the coordinate helpers. Edit to *move or resize* a readout. |
 | `page/index.r.layout.js` | Per-target (round) layout entry; just re-exports the common layout. Rarely edited. |
 | `utils/world-clock.js` | Handles the firmware's World Clock method mismatch, validates configured cities, preserves/cycles selection, and computes timed LCD-name frames. Tested with the host Node runner and mocked sensors. |
+| `utils/world-city-location.js` | Offline geographic longitude lookup for the selected city. Unknown or ambiguous matches must not invent a map location. |
 | `utils/config/constants.js` | **Single source of truth** for colours, fonts, weather text/glyph maps, day labels, and settings keys. Edit to restyle or relabel. |
 | `utils/config/device.js` | Device width/height (from `getDeviceInfo()`), used to scale the layout. |
 | `setting/index.js` | The **Zepp phone-app settings page**. Edit to add/remove a user-configurable option. |
 | `assets/common.r/` | The baked `background.png`, widget images (hands, icons), app `icon.png`, and the DSEG `fonts/`. |
 | `tools/` | Background recipe, tone processing, region measurement/atlas tools, and DSEG city-glyph/seconds-marker generation. |
-| `docs/background-regions/` | Hash-pinned measurements of the current background: panel scanlines, protected areas, individual text masks, widget inventory and annotated images. Read before any localized image edit. |
+| `docs/background-regions/` | Hash-pinned measurements of the current background: panel scanlines, protected areas, individual text masks, widget inventory and generation recipes. Read before any localized image edit. |
 | `reference/` | The source reference image(s). Do not delete — they're the only input to the background pipeline. |
 
 ### Invariants — do not break these
+
+- **Keep disposable visuals out of documentation.** Retain scripts, methods,
+  numeric measurements, source assets and licensing. Screenshots, comparison
+  sheets, enlarged crops and rendered masks belong in ignored `_investigate/`
+  or session storage, not `docs/`. The approved capture in
+  `reference/watchface-icon-source.png` is a build input for the icon, not an
+  evidence gallery.
+- **Do not commit raw external geography downloads.** Keep attribution, source
+  URLs, transformation scripts and generated runtime assets. Fetch source data
+  into ignored `_investigate/source-data/` only for explicit regeneration;
+  normal tests and builds must remain offline. Review checksum changes,
+  generated output and provenance together when refreshing upstream data.
 
 - **Measure the current PNG, not a guessed region.** Consult
   [`docs/background-regions/README.md`](docs/background-regions/README.md)
@@ -94,13 +108,20 @@ The face is built from **two layers**, and almost every change touches exactly o
 - **Config is centralized.** Colours, fonts, and labels come from
   `utils/config/constants.js`. Don't hard-code hex/strings in the layout or
   logic — add or reuse a constant.
-- **World time is analog only.** Use reported World Clock hours/minutes, not
+- **World time drives the analog dial and map selection.** Use reported World Clock hours/minutes, not
   calculated UTC offsets. Cycle configured cities only; show `LOCAL` when empty
   and `CLOCK ERROR` on failure. Keep sensor/selection/error/label in the shared
   `worldClockState` object so callback receivers share updates. Destroy its sensor
   in `onDestroy` and stop the shared `tickTimer.id` so later ticks cannot recreate
   it after cleanup. Do not reset the scrolling label on every tick. Selection is
   in-memory; the main digital clock/date remain local.
+- **The map line is geographic, not a UTC-offset calculation.** Retain the
+  sensor's city code separately from the selection identity. Resolve the
+  selected city once when its code/name changes, then reuse one vertical
+  widget. Hide it for unknown/ambiguous cities, empty lists and sensor errors;
+  log lookup failures without breaking the analog clock. DST must not move
+  the line. Map artwork and longitude projection must use the same source
+  bounds and packaged-background transform.
 - **Curved city lettering is dynamic imagery.** `WORLD_CITY_GLYPHS` is a fixed
   pool of square, rotation-safe images, positioned by `worldCityGlyphLayout`.
   Its fixed-radius curve is concentric with the **rendered** outer LCD.

@@ -4,6 +4,7 @@ import { getStorageSync } from "@zos/storage";
 import { Weather, Battery, Step, WorldClock } from "@zos/sensor";
 import { createTimer, stopTimer } from "@zos/timer";
 import { WorldClockSelection, worldCityFrame } from "../utils/world-clock";
+import { worldCityLongitude } from "../utils/world-city-location";
 
 import {
   BACKGROUND,
@@ -19,6 +20,8 @@ import {
   WORLD_CITY_GLYPHS,
   worldCityGlyphLayout,
   WORLD_CITY_TAP,
+  WORLD_MAP_LINE,
+  worldMapLineLayout,
   DIVIDER_H,
   DIVIDER_V,
   TIME_GHOST,
@@ -97,6 +100,7 @@ WatchFace({
   worldClockState: {
     sensor: null, selection: null, error: null, label: null,
     scrollStart: 0, frame: null, curved: null,
+    mapKey: null, mapLongitude: null, mapError: null,
   },
 
   onInit() {
@@ -107,6 +111,9 @@ WatchFace({
     this.worldClockState.label = null;
     this.worldClockState.frame = null;
     this.worldClockState.curved = null;
+    this.worldClockState.mapKey = null;
+    this.worldClockState.mapLongitude = null;
+    this.worldClockState.mapError = null;
   },
 
   build() {
@@ -122,6 +129,8 @@ WatchFace({
     const w = this.w;
 
     w.background = hmUI.createWidget(hmUI.widget.IMG, BACKGROUND);
+    w.worldMapLine = hmUI.createWidget(hmUI.widget.FILL_RECT, WORLD_MAP_LINE);
+    w.worldMapLine.setProperty(hmUI.prop.VISIBLE, false);
 
     // Right analog dial: thin inner seconds ring, then hour/minute/second
     // hands (rotated in tick), then the centre cap on top.
@@ -211,6 +220,7 @@ WatchFace({
     let hour = now.getHours();
     let minute = now.getMinutes();
     let label = WORLD_CLOCK_LOCAL_LABEL;
+    let selectedCity = null;
     try {
       if (!state.sensor) state.sensor = new WorldClock();
       const city = state.selection.read(state.sensor, advance);
@@ -218,6 +228,7 @@ WatchFace({
         hour = city.hour;
         minute = city.minute;
         label = city.city;
+        selectedCity = city;
       }
       if (state.error !== null) logger.log("world clock recovered");
       state.error = null;
@@ -227,6 +238,7 @@ WatchFace({
       state.error = message;
       label = WORLD_CLOCK_ERROR_LABEL;
     }
+    this.updateWorldMap(selectedCity);
     const w = this.w;
     w.hourHand.setProperty(hmUI.prop.ANGLE, (hour % 12) * 30 + minute * 0.5);
     w.minuteHand.setProperty(hmUI.prop.ANGLE, minute * 6);
@@ -253,6 +265,36 @@ WatchFace({
       state.frame = frame.text;
       state.curved = frame.curved;
     }
+  },
+
+  updateWorldMap(city) {
+    const state = this.worldClockState;
+    const key = city ? JSON.stringify([city.cityCode, city.city]) : null;
+    if (key === state.mapKey) return;
+    let longitude = null;
+    let error = null;
+    try {
+      if (city) {
+        longitude = worldCityLongitude(city);
+        if (longitude === null) error = `No unambiguous coordinates for ${city.city} (${city.cityCode})`;
+        else if (!(typeof longitude === "number" && longitude >= -180 && longitude <= 180)) {
+          throw new Error("Invalid city longitude");
+        }
+      }
+    } catch (e) {
+      longitude = null;
+      error = `City coordinate lookup failed: ${e}`;
+    }
+    if (error !== state.mapError) {
+      if (error) logger.log(`world map unavailable: ${error}`);
+      else if (city) logger.log("world map recovered");
+    }
+    const line = this.w.worldMapLine;
+    if (longitude !== null) line.setProperty(hmUI.prop.MORE, worldMapLineLayout(longitude));
+    line.setProperty(hmUI.prop.VISIBLE, longitude !== null);
+    state.mapKey = key;
+    state.mapLongitude = longitude;
+    state.mapError = error;
   },
 
   updateBattery() {

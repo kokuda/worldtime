@@ -5,6 +5,7 @@ const path = require("node:path");
 const { readPNG } = require("./blank-panels");
 const { toneRGB, lighten, compare, BASELINE, BASELINE_SHA256, STRENGTH, sha256 } = require("./lighten-background");
 const { measure, flood, fillRows, scanlines } = require("./measure-background");
+const { TONE_SHA256 } = require("./remove-map-grid");
 const root = path.resolve(__dirname, "..");
 
 test("curve keeps black/white fixed, lifts monotonically, and retains channel ratios within rounding", () => {
@@ -32,11 +33,10 @@ test("processing never mutates input or alpha, including partially transparent p
   assert.deepEqual(result.data, Buffer.from([0, 0, 0, 0, 163, 170, 156, 127]));
 });
 
-test("committed image is exactly reproducible and all measured panels/labels improve modestly", () => {
+test("historical tone stage remains reproducible before the localized map refinement", () => {
   assert.equal(sha256(BASELINE), BASELINE_SHA256);
   const before = readPNG(BASELINE);
-  const after = readPNG(path.join(root, "assets", "common.r", "background.png"));
-  assert.deepEqual(after, lighten(before));
+  const after = lighten(before);
   const { masks, reference } = measure();
   const report = compare(before, after, masks);
   assert.equal(report.blackPixels, 2);
@@ -49,7 +49,7 @@ test("committed image is exactly reproducible and all measured panels/labels imp
   }
   const saved = JSON.parse(fs.readFileSync(path.join(root, "docs", "background-regions", "tone.json"), "utf8"));
   assert.deepEqual(saved, { baselineSha256: BASELINE_SHA256,
-    outputSha256: sha256(path.join(root, "assets", "common.r", "background.png")), strength: STRENGTH, ...report });
+    outputSha256: TONE_SHA256, strength: STRENGTH, ...report });
   const foreground = Uint8Array.from({ length: before.w * before.h }, (_, i) =>
     Number(Math.max(...before.data.subarray(i * 4, i * 4 + 3)) >= 24));
   for (const panel of require("./background-regions.spec.json").panels) {

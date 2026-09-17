@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "source": {
     "path": "assets/common.r/background.png",
-    "sha256": "3af90005264cf72d8722ad3bcde93c432bd146bd911f37a57f8a920377a81ce7",
+    "sha256": "0e7c5c79d69f277cd4b0c7df73eef2dfce42f17c508e497cc036651b001beff6",
     "width": 466,
     "height": 466
   },
@@ -135,7 +135,7 @@
     },
     {
       "id": "P3",
-      "name": "World map (including its grid, land and frame)",
+      "name": "World map (grid-free land, ocean and preserved frame)",
       "bbox": [53, 144, 170, 95],
       "area": 15529,
       "centroid": [137.547, 191.523],
@@ -162,14 +162,14 @@
         {
           "threshold": 40,
           "bbox": [54, 145, 168, 93],
-          "area": 13740,
-          "centroid": [137.065, 192.365]
+          "area": 15291,
+          "centroid": [137.572, 191.213]
         },
         {
           "threshold": 60,
           "bbox": [55, 146, 167, 92],
-          "area": 12157,
-          "centroid": [137.526, 193.975]
+          "area": 12512,
+          "centroid": [136.293, 193.477]
         }
       ]
     },
@@ -474,7 +474,7 @@
   ],
   "widgets": {
     "source": "page/index.layout.common.js",
-    "sha256": "535f9b1515defd4a1ae5d3c8f5853f5e1811f24b1f3b9651b4cc8b84f28a37cb",
+    "sha256": "16d66a27bcc60d6d39acac6886a86cda5fb22fa784adcbf4972714534dce87c0",
     "hashNormalization": "LF line endings",
     "atDeviceSize": [466, 466],
     "faceNudge": [6, 8],
@@ -534,6 +534,10 @@
       {
         "name": "CENTER_DOT",
         "bbox": [311, 143, 10, 10]
+      },
+      {
+        "name": "WORLD_MAP_LINE",
+        "bbox": [131, 151, 2, 73]
       },
       {
         "name": "WORLD_CITY_TEXT",

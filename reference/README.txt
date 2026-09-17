@@ -1,5 +1,9 @@
 Casio AE-1200WH world-time watchface - reference assets
 
+watchface-icon-source.png
+  Approved full-display capture used by tools\generate-icon.ps1 to reproduce
+  assets/common.r/icon.png. Retained as a build input, not visual evidence.
+
 casio-reference-original.png
   Original photorealistic reference image provided by the user (782 x 652).
 

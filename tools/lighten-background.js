@@ -82,6 +82,7 @@ function main() {
     ...compare(before, readPNG(output), masks) };
   fs.writeFileSync(output.replace(/\.png$/i, "") + ".tone.json", JSON.stringify(report, null, 2) + "\n");
   console.log(JSON.stringify(report, null, 2));
+  console.log("Tone-only historical stage. Use tools\\remove-map-grid.js to reproduce the current grid-free artwork.");
 }
 
 module.exports = { toneRGB, lighten, compare, BASELINE, BASELINE_SHA256, STRENGTH, sha256 };

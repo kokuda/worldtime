@@ -1,5 +1,6 @@
 param(
-  [string]$AtlasDir = "$PSScriptRoot\..\docs\background-regions"
+  [string]$AtlasDir = "$PSScriptRoot\..\docs\background-regions",
+  [string]$OutDir = "$PSScriptRoot\..\_investigate\background-regions"
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,6 +10,7 @@ $atlas = Get-Content -LiteralPath (Join-Path $AtlasDir 'regions.json') -Raw | Co
 $masks = Get-Content -LiteralPath (Join-Path $AtlasDir 'masks.json') -Raw | ConvertFrom-Json
 $hash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($hash -ne $atlas.source.sha256) { throw 'Atlas source hash is stale. Run measure-background.js first.' }
+New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 
 $image = [System.Drawing.Bitmap]::new($source)
 $font = [System.Drawing.Font]::new('Consolas', 16, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
@@ -86,7 +88,7 @@ try {
     }
     $g.DrawString('Cyan cross: baked dial (326,152). Red cross: live pivot (316,148).', $font, $white, 20, 1150)
     $g.DrawString("Panel outlines: $($atlas.method.foreground). Pale boxes: printed text/marks.", $small, $gray, 20, 1178)
-    $canvas.Save((Join-Path $AtlasDir 'overview.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+    $canvas.Save((Join-Path $OutDir 'overview.png'), [System.Drawing.Imaging.ImageFormat]::Png)
   } finally { $g.Dispose(); $canvas.Dispose() }
 
   $cols = 3; $cellWidth = 610
@@ -126,9 +128,9 @@ try {
       }
       $y += $rowHeights[$row]
     }
-    $canvas.Save((Join-Path $AtlasDir 'labels.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+    $canvas.Save((Join-Path $OutDir 'labels.png'), [System.Drawing.Imaging.ImageFormat]::Png)
   } finally { $g.Dispose(); $canvas.Dispose() }
 } finally {
   $image.Dispose(); $font.Dispose(); $small.Dispose(); $title.Dispose()
 }
-Write-Output "Rendered overview.png and labels.png in $AtlasDir"
+Write-Output "Rendered disposable overview.png and labels.png in $OutDir"

@@ -2,8 +2,11 @@
 
 This records the background-only tone change reviewed on September 16, 2026,
 before the World Clock and analog-readability work. Its baseline, curve and
-pixel measurements remain the background reference; it is not a description
+pixel measurements remain the historical tone-stage reference; it is not a description
 of the current live-widget geometry or a current build/test report.
+The current artwork additionally applies the [grid-free map refinement](map-grid.md)
+after this curve. The tone-only hashes and measurements below are
+deliberately preserved; the localized map generator reproduces the current PNG.
 
 ## Baseline and method
 
@@ -34,9 +37,7 @@ but restrained panel lift, retaining silver texture, orange labels, lettering
 counters, map land/grid and all edge shadows. It was chosen over the subtler
 0.30 version; neither resembles the rejected blown-out solid lettering.
 
-![Baseline left, selected 0.45 curve right, native size](tone-comparison.png)
-
-Final image SHA-256:
+Historical tone-only image SHA-256 (before grid removal):
 `3af90005264cf72d8722ad3bcde93c432bd146bd911f37a57f8a920377a81ce7`.
 
 ## Measurements and preservation
@@ -80,7 +81,7 @@ Thus map land/grid remain dark against the brighter light areas.
 
 ## Geometry re-review
 
-The final image and regenerated enlarged overview/contact sheet were reviewed,
+The final image and geometry were reviewed,
 including the upper-left wedge against `5 ALARMS`, the analog circumference
 against its twelve labels, the lower LCD top fringe, and map frame/grid.
 Seeds, label ROIs/polygon and expected panel boxes still match.
@@ -93,7 +94,7 @@ these are tonal threshold crossings, not geometric additions.
 
 All four footprint runs, all protected runs, and all 22 foreground runs
 were regenerated and compared with the pre-edit atlas: **identical**.
-The mask JSON and binary mask PNGs consequently need no content change.
+The mask JSON consequently needed no content change.
 Panel areas remain 11,760 / 15,960 / 15,529 / 49,183; boxes, analog center
 (326,152), live pivot (316,148), all widget geometry and six unassigned residue
 pixels were unchanged by the tone edit. Diagnostic sensitivity at 12/40/60 was re-measured on
@@ -107,10 +108,13 @@ node --test tools\lighten-background.test.js tools\measure-background.test.js
 node tools\measure-background.js --check
 ```
 
-The image test compares every committed RGBA pixel with the deterministic
-baseline transform and checks every region's restrained brightness increase,
+The tone test checks every region's restrained brightness increase after the
+deterministic baseline transform. Separate map tests check the finished
+background's fingerprint and exact changed-pixel boundary. The tone test checks
 black/near-black preservation, alpha, clipping, threshold and panel geometry.
-The atlas check verifies JSON, coordinate tables and binary masks.
+The atlas check verifies JSON, coordinate tables and scanline masks.
+Normal tests do not need raw external geography. Download the map source only
+when explicitly regenerating the final artwork.
 
 At the time of this tone review, both focused Node suites passed. A
 runtime-only staging copy built successfully with Zeus; it excluded the
@@ -127,14 +131,7 @@ brightness or centering verification was available for that tone review.
 The existing whole-face
 nudge/clipping was not retuned from this simulator image.
 
-The obsolete simulator UI capture has been removed. Later World Clock
-[hardware verification](world-clock-device.png) is documented in the
-[project README](../../README.md); it does not retroactively establish a
-hardware before/after tone comparison.
-
-Retained validation artifacts:
-
-- [Native baseline/final comparison](tone-comparison.png).
-- [Per-region tone measurements](tone.json).
-- [Current enlarged geometry](overview.png) and [lettering](labels.png).
-- [Preserved pre-tone baseline](../../reference/background-pre-tone-e1768c5.png).
+Retain the [per-region measurements](tone.json), [coordinate data](regions.json)
+and [pre-tone baseline](../../reference/background-pre-tone-e1768c5.png) for
+reproduction. Working screenshots and visual comparisons are not documentation
+dependencies and should remain in ignored `_investigate/` or session storage.

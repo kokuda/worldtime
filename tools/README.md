@@ -27,10 +27,33 @@ in [`page/index.layout.common.js`](../page/index.layout.common.js).
 - **Tone baseline:** [`reference/background-pre-tone-e1768c5.png`](../reference/background-pre-tone-e1768c5.png)
   — preserved input for the current tone processing, not an output to overwrite.
 
+## Offline city coordinates
+
+The map's geographic meridian uses the committed compact offline lookup
+derived from GeoNames. Raw downloads are not stored in the repository. See
+[source attribution, coverage and regeneration instructions](../reference/world-city-locations/README.md).
+The data is CC BY 4.0; preserve its attribution when redistributing the face.
+Its 164,799-byte runtime table resolves 7,442 unambiguous name keys representing
+6,275 cities, plus verified code/name aliases for YVR, SFO, KTM, NYC, LON and TYO.
+Unknown or ambiguous identities return no location; do not infer coordinates
+from time-zone offsets or arbitrary airport codes.
+
+```powershell
+node --test tools\world-city-location.test.js tools\world-clock.test.js
+```
+
+The packed-string lookup avoids constructing thousands of city objects.
+The face caches the result until the selected city's name or code changes.
+Runtime networking and manual longitude settings are not used.
+Normal tests validate the reviewed generated table and exercise the generator
+with small synthetic city records. Download source data only for explicit
+regeneration or source comparison; the provenance guide documents the ignored
+cache path, `--source` override and review required for newer GeoNames data.
+
 ## Watchface icon
 
 [`assets/common.r/icon.png`](../assets/common.r/icon.png) is a 248x248 thumbnail
-of the [approved hardware capture](../docs/background-regions/world-clock-device.png).
+of [`reference/watchface-icon-source.png`](../reference/watchface-icon-source.png).
 It shows the current colours, larger city lettering, smaller inner ring and
 ochre seconds marker, rather than the historical reference rendering.
 After replacing that capture with an approved current display, regenerate with:
@@ -87,7 +110,7 @@ pivot **(72,72)**. The layout keeps the existing live hand centre. These
 readability changes do not regenerate the hour/minute hands or background.
 See the [atlas guide](../docs/background-regions/README.md) for current geometry;
 the revised dial was verified on the Active 3 Premium and approved by the user.
-The [current hardware capture](../docs/background-regions/world-clock-device.png)
+The approved hardware rendering
 shows the larger London label, smaller inner ring and ochre marker.
 
 ## Pipeline (three steps)
@@ -165,17 +188,43 @@ reference's silver bezel/blue background falls outside it and is blacked out.
 node tools\measure-background.js --check
 node --test tools\measure-background.test.js
 
-# Rebuild the reference data and annotated images, not the artwork:
+# Rebuild the reference data, not the artwork:
 node tools\measure-background.js
+
+# Optional disposable previews go to ignored _investigate\background-regions:
+node tools\measure-background.js --visuals
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\render-background-regions.ps1
 ```
 
 `background-regions.spec.json` pins the input hash and reviewed region seeds,
-ROIs and thresholds. The script writes only `docs/background-regions/` and fails
-on an unreviewed source change. `blank-panels.js` exports its existing PNG codec
+ROIs and thresholds. Normal generation writes numeric JSON/coordinate tables
+to `docs/background-regions/` and fails on an unreviewed source change.
+Optional visuals are not required by the build or integrity checks and must
+not be committed. `blank-panels.js` exports its existing PNG codec
 for this analysis; importing it does not run the panel-blanking CLI.
 
-## Conservative lightening (current artwork)
+## Grid-free map
+
+For regeneration, first obtain the Natural Earth input using the
+[source download instructions](../reference/world-map/README.md). Normal
+builds and tests use the committed background without that download.
+
+```powershell
+node tools\remove-map-grid.js assets\common.r\background.png docs\background-regions\map-grid.json
+node --test tools\remove-map-grid.test.js
+```
+
+This is the complete current background pipeline: preserved baseline, tone
+curve, then a geographically calibrated map replacement. See the
+[map recipe and projection](../docs/background-regions/map-grid.md).
+An optional third argument may write disposable previews to
+`_investigate\map-grid`; tests require the measured JSON, not image evidence.
+`--source <geojson>` overrides the ignored download path. Offline tests check
+the finished image, protected pixels and projection, and exercise polygon
+rasterization with synthetic geography. Exact full regeneration uses the
+downloaded upstream data.
+
+## Conservative lightening (intermediate stage)
 
 `lighten-background.js` applies a smooth, common RGB multiplier directly to
 every original pixel of the hash-pinned
@@ -195,4 +244,5 @@ from the preserved baseline, so repeat runs cannot compound the adjustment.
 After reviewing a deliberate asset update, regenerate/review the atlas and
 move the final tone report to `docs\background-regions\tone.json`.
 See [tone review](../docs/background-regions/tone.md) for the exact curve,
-threshold mapping, all-region measurements and visual validation.
+threshold mapping and all-region measurements. Apply the map generator above
+to reproduce the final background; the tone-only output is an intermediate.
