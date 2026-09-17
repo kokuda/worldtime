@@ -55,17 +55,21 @@ Open **Zepp app → Profile → (your watch) → Watchfaces → World Time
   app for your phone's location — no API keys, network calls, or other setup.
 
 Configure and sync cities using the watch's **World Clock** feature. The analog
-dial uses that list directly, in its configured order; there is no separate
+dial sorts that list west-to-east by geographic longitude; there is no separate
 city/UTC-offset setting in this face. Tap the middle of the analog LCD to select
-the next city, wrapping after the last. The main digital time and date stay local.
+the next city to the right, wrapping after the last. Unknown or ambiguous
+locations remain selectable at the end. Equal-longitude cities and unknowns
+retain their configured order. The main digital time and date stay local.
 
 Only configured cities participate in cycling. With no cities, the analog dial
 shows local time and `LOCAL`. Selection lasts for the current watchface instance;
-reopening the face starts at the first city. Reordering preserves the selected
-city while running; removing it selects the first remaining city.
+reopening the face starts at the westernmost known city (or first configured
+city if none have coordinates). Reordering preserves the selected city while
+running; removing it selects the first remaining city in geographic order.
 
 The map uses a bundled offline city-coordinate lookup, with no network or
-location permission. Unknown or ambiguous cities show no meridian and log a
+location permission. Its ochre indicator is 5 pixels wide at 466px, centered
+on the city's longitude and clamped within the map. Unknown or ambiguous cities show no meridian and log a
 map diagnostic; their analog clock continues normally. The line is also hidden
 for `LOCAL` or `CLOCK ERROR`, since neither identifies a configured city.
 The lookup uses [GeoNames city data](reference/world-city-locations/README.md),

@@ -7,9 +7,11 @@ const { parseArgs } = require("node:util");
 const ROOT = path.resolve(__dirname, "..");
 const SOURCE = path.join(ROOT, "_investigate", "source-data", "cities15000.zip");
 const OUTPUT = path.join(ROOT, "utils", "data", "world-city-locations.js");
-const SOURCE_SHA256 = "4b958a19c7c73524f295247af201d5fe2f3e26f700ef81b04b95ffed5074ba08";
+const SOURCE_SHA256 = "41ab6152eed8d36c4a0ce033bef9a03c97d8edb1f4ee5898e942c2b83059f734";
 const CODE_IDS = {
+  DEL: "1273294",
   KTM: "1283240",
+  LAX: "5368361",
   LON: "2643743",
   NYC: "5128581",
   SFO: "5391959",

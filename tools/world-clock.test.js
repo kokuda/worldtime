@@ -8,16 +8,16 @@ const configSource = fs.readFileSync(path.join(root, "utils", "config", "constan
 const config = vm.runInNewContext(configSource.replace(/export /g, "") + "\n;({ " +
   [...configSource.matchAll(/export const (\w+)/g)].map(m => m[1]).join(",") + " });");
 const source = fs.readFileSync(path.join(root, "utils", "world-clock.js"), "utf8");
-const { WorldClockSelection, worldCityFrame } = vm.runInNewContext(
-  source.replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "").replace(/export /g, "") +
-  "\n;({ WorldClockSelection, worldCityFrame });", config
-);
 const locationData = fs.readFileSync(path.join(root, "utils", "data", "world-city-locations.js"), "utf8");
 const locationSource = fs.readFileSync(path.join(root, "utils", "world-city-location.js"), "utf8");
 const { worldCityLongitude } = vm.runInNewContext(
   locationData.replace(/export /g, "") + "\n" +
   locationSource.replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "").replace(/export /g, "") +
   "\n;({ worldCityLongitude });"
+);
+const { WorldClockSelection, worldCityFrame } = vm.runInNewContext(
+  source.replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "").replace(/export /g, "") +
+  "\n;({ WorldClockSelection, worldCityFrame });", { ...config, worldCityLongitude }
 );
 const city = (name, code, hour, minute) => ({ city: name, cityCode: code, hour, minute });
 const entries = () => [
@@ -48,8 +48,8 @@ test("firmware method mismatch reads native cities with the correct receiver and
   assert.equal(selection.read(data).minute, 46);
   list.reverse();
   assert.equal(selection.read(data).key, "KTM");
-  assert.equal(selection.read(data, true).key, "SFO");
   assert.equal(selection.read(data, true).key, "TYO");
+  assert.equal(selection.read(data, true).key, "SFO");
 });
 
 test("native compatibility reads retain validation, explicit errors and empty-list behavior", () => {
@@ -118,8 +118,64 @@ test("preserves city identity across reorder and resets when removed", () => {
   list.reverse();
   assert.equal(selection.read(data).key, "KTM");
   list.splice(1, 1);
-  assert.equal(selection.read(data, true).key, "TYO");
   assert.equal(selection.read(data, true).key, "SFO");
+  assert.equal(selection.read(data, true).key, "TYO");
+});
+
+test("longitude order ignores sensor order, preserves times, retains unknowns last and wraps", () => {
+  const list = [
+    city("Unknown A", "A", 1, 2), entries()[2], entries()[1],
+    city("Unknown B", "B", 3, 4), entries()[0]
+  ];
+  const original = JSON.stringify(list);
+  const selection = new WorldClockSelection(), data = sensor(list);
+  for (const key of ["SFO", "KTM", "TYO", "A", "B", "SFO"]) {
+    const result = selection.read(data, selection.selectedKey !== null);
+    assert.equal(result.key, key);
+    assert.equal(result.hour, list.find(entry => entry.cityCode === key).hour);
+    assert.equal(result.minute, list.find(entry => entry.cityCode === key).minute);
+  }
+  assert.equal(JSON.stringify(list), original, "Sorting must not mutate sensor records");
+});
+
+test("equal longitudes and unknowns retain sensor order without dropping any entries", () => {
+  const list = [
+    city("Unknown", "U", 0, 0), city("East B", "B", 0, 0),
+    city("East A", "A", 0, 0), city("West", "W", 0, 0)
+  ];
+  const selection = new WorldClockSelection(record => record.cityCode === "U" ? null :
+    record.cityCode === "W" ? -180 : 180);
+  const data = sensor(list);
+  for (const key of ["W", "B", "A", "U", "W"]) {
+    assert.equal(selection.read(data, selection.selectedKey !== null).key, key);
+  }
+});
+
+test("coordinates are cached by code and name across ticks and reorders, and removed entries are pruned", () => {
+  const lookups = [];
+  const list = entries(), data = sensor(list);
+  const selection = new WorldClockSelection(record => {
+    lookups.push([record.cityCode, record.city]);
+    return worldCityLongitude(record);
+  });
+  selection.read(data);
+  selection.read(data, true);
+  list.reverse();
+  list[1].hour = 13;
+  assert.equal(selection.read(data).key, "KTM");
+  assert.equal(lookups.length, 3);
+  list[1].city = "Unmapped";
+  assert.equal(selection.read(data).location.longitude, null);
+  assert.equal(lookups.length, 4);
+  list.pop();
+  selection.read(data);
+  assert.equal(selection.locations.size, 2);
+  list.length = 0;
+  selection.read(data);
+  assert.equal(selection.locations.size, 0);
+  list.push(entries()[0]);
+  selection.read(data);
+  assert.equal(lookups.length, 5);
 });
 
 test("city names remain localized and long names are not silently truncated", () => {
@@ -180,8 +236,10 @@ function watchfaceHarness(list = entries(), separateReceivers = false, nativeClo
   const code = fs.readFileSync(path.join(root, "page", "index.js"), "utf8")
     .replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "");
   vm.runInNewContext(code, {
-    ...values, ...geometry, hmUI, WorldClockSelection, worldCityFrame, WorldClock: Clock,
-    worldCityLongitude: locateCity,
+    ...values, ...geometry, hmUI, worldCityFrame, WorldClock: Clock,
+    WorldClockSelection: class extends WorldClockSelection {
+      constructor() { super(locateCity); }
+    },
     Logger: { getLogger: () => ({ log: text => logs.push(text) }) },
     getStorageSync: () => undefined,
     Weather: class { getForecast() { return {}; } },
@@ -294,7 +352,7 @@ test("one map meridian follows the analog selection without moving on ordinary t
   h.list[0].hour = 1;
   h.list[0].timeZoneHour = -7;
   h.tick();
-  assert.deepEqual(lookups, ["SFO"], "Lookup is cached by city identity, not time or UTC offset");
+  assert.deepEqual(lookups, ["SFO", "KTM", "TYO"], "Sort and marker share cached coordinates, independent of time");
   const west = lastPosition().x;
   h.face.w.worldCityTap.props.click_func();
   assert.equal(h.face.worldClockState.label, "Kathmandu");
@@ -320,8 +378,30 @@ test("the real offline lookup connects a firmware city record to its geographic 
   assert.equal(marker.updates.at(-1).value, true);
 });
 
+test("Los Angeles and New Delhi have visible meridians in west-to-east cycling", () => {
+  const h = watchfaceHarness([
+    city("New Delhi", "DEL", 5, 45), city("Tokyo", "TYO", 9, 15),
+    city("Los Angeles", "LAX", 17, 15), city("London", "LON", 1, 15)
+  ], true, true);
+  const marker = h.face.w.worldMapLine;
+  let previous = -Infinity;
+  for (const [index, name] of ["Los Angeles", "London", "New Delhi", "Tokyo"].entries()) {
+    if (index) h.face.w.worldCityTap.props.click_func();
+    assert.equal(h.face.worldClockState.label, name);
+    assert.equal(marker.updates.at(-1).value, true);
+    const position = marker.updates.filter(update => update.key === "MORE").at(-1).value;
+    assert(position.x > previous, `${name} must be east of the previous city`);
+    assert.equal(position.w, 5);
+    previous = position.x;
+  }
+  h.face.w.worldCityTap.props.click_func();
+  assert.equal(h.face.worldClockState.label, "Los Angeles");
+});
+
 test("unknown cities hide the map line and log once without changing the city's clock", () => {
   const h = watchfaceHarness([city("Unmapped city", "UNKNOWN", 10, 15), entries()[0]]);
+  assert.equal(h.face.worldClockState.label, "San Francisco");
+  h.face.w.worldCityTap.props.click_func();
   assert.equal(h.face.worldClockState.label, "Unmapped city");
   assert.equal(h.face.w.worldMapLine.updates.at(-1).value, false);
   assert.equal(h.face.w.hourHand.updates.at(-1).value, 307.5);
@@ -381,7 +461,7 @@ test("geographic meridians map west to east and remain inside the rendered map p
   for (let longitude = -180; longitude <= 180; longitude += 0.5) {
     const line = geometry.worldMapLineLayout(longitude);
     assert(line.x >= previous);
-    assert.equal(line.w, 2);
+    assert.equal(line.w, 5);
     assert.equal(line.y, west.y);
     assert.equal(line.h, west.h);
     for (let y = line.y; y < line.y + line.h; y++) for (let x = line.x; x < line.x + line.w; x++) {
@@ -428,6 +508,7 @@ test("San Francisco uses all thirteen glyphs and never scrolls", () => {
 
 test("scrolling advances on elapsed time, resets for another city, and preserves non-LCD names", () => {
   const h = watchfaceHarness([city("A VERY LONG CITY NAME", "LONG", 1, 15), city("Tokyo", "TYO", 9, 0)]);
+  h.face.w.worldCityTap.props.click_func();
   const start = h.face.worldClockState.scrollStart;
   const initial = h.face.worldClockState.frame;
   h.face.updateAnalog(new Date(start + 1000));

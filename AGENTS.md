@@ -109,7 +109,8 @@ The face is built from **two layers**, and almost every change touches exactly o
   `utils/config/constants.js`. Don't hard-code hex/strings in the layout or
   logic — add or reuse a constant.
 - **World time drives the analog dial and map selection.** Use reported World Clock hours/minutes, not
-  calculated UTC offsets. Cycle configured cities only; show `LOCAL` when empty
+  calculated UTC offsets. Cycle configured cities west-to-east by longitude,
+  then unknowns; preserve sensor order for ties. Show `LOCAL` when empty
   and `CLOCK ERROR` on failure. Keep sensor/selection/error/label in the shared
   `worldClockState` object so callback receivers share updates. Destroy its sensor
   in `onDestroy` and stop the shared `tickTimer.id` so later ticks cannot recreate
@@ -117,8 +118,9 @@ The face is built from **two layers**, and almost every change touches exactly o
   in-memory; the main digital clock/date remain local.
 - **The map line is geographic, not a UTC-offset calculation.** Retain the
   sensor's city code separately from the selection identity. Resolve the
-  selected city once when its code/name changes, then reuse one vertical
-  widget. Hide it for unknown/ambiguous cities, empty lists and sensor errors;
+  configured cities once per code/name pair, caching only current entries in
+  `WorldClockSelection`. Sorting and the single vertical widget share that
+  result. Hide it for unknown/ambiguous cities, empty lists and sensor errors;
   log lookup failures without breaking the analog clock. DST must not move
   the line. Map artwork and longitude projection must use the same source
   bounds and packaged-background transform.

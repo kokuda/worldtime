@@ -474,7 +474,7 @@
   ],
   "widgets": {
     "source": "page/index.layout.common.js",
-    "sha256": "16d66a27bcc60d6d39acac6886a86cda5fb22fa784adcbf4972714534dce87c0",
+    "sha256": "f788f0f0eb230e5441be91a86ffd4418cfa96c2ce5b7020f3f55adec3888cab9",
     "hashNormalization": "LF line endings",
     "atDeviceSize": [466, 466],
     "faceNudge": [6, 8],
@@ -537,7 +537,7 @@
       },
       {
         "name": "WORLD_MAP_LINE",
-        "bbox": [131, 151, 2, 73]
+        "bbox": [129, 151, 5, 73]
       },
       {
         "name": "WORLD_CITY_TEXT",

@@ -148,7 +148,7 @@ export const worldMapLineLayout = (longitude) => {
   const right = Math.floor(BACKGROUND.x + WORLD_MAP_PROJECTION.right * artworkScale);
   const top = Math.ceil(BACKGROUND.y + WORLD_MAP_PROJECTION.top * artworkScale);
   const bottom = Math.floor(BACKGROUND.y + WORLD_MAP_PROJECTION.bottom * artworkScale);
-  const width = Math.max(1, px(2));
+  const width = Math.max(1, px(5));
   const meridian = BACKGROUND.x +
     (WORLD_MAP_PROJECTION.left + (longitude + 180) / 360 *
       (WORLD_MAP_PROJECTION.right - WORLD_MAP_PROJECTION.left)) * artworkScale;

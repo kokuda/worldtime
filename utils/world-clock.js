@@ -3,6 +3,7 @@ import {
   WORLD_CITY_MAX_GLYPHS,
   WORLD_CITY_SCROLL_SECONDS,
 } from "./config/constants";
+import { worldCityLongitude } from "./world-city-location";
 
 export function worldCityFrame(label, elapsedSeconds) {
   const uppercase = label.toUpperCase();
@@ -30,8 +31,10 @@ function readWorldClockInfo(sensor, index) {
 }
 
 export class WorldClockSelection {
-  constructor() {
+  constructor(locateCity = worldCityLongitude) {
     this.selectedKey = null;
+    this.locateCity = locateCity;
+    this.locations = new Map();
   }
 
   read(sensor, advance = false) {
@@ -41,6 +44,7 @@ export class WorldClockSelection {
     }
     if (count === 0) {
       this.selectedKey = null;
+      this.locations.clear();
       return null;
     }
 
@@ -55,6 +59,36 @@ export class WorldClockSelection {
       const code = typeof info.cityCode === "string" ? info.cityCode.trim() : "";
       cities.push({ key: code || city, city, cityCode: code, hour: info.hour, minute: info.minute });
     }
+
+    const locations = new Map();
+    cities.forEach((city, index) => {
+      const key = JSON.stringify([city.cityCode, city.city]);
+      let location = this.locations.get(key) || locations.get(key);
+      if (!location) {
+        let longitude = null;
+        let error = null;
+        try {
+          longitude = this.locateCity(city);
+          if (longitude === null) error = `No unambiguous coordinates for ${city.city} (${city.cityCode})`;
+          else if (!(typeof longitude === "number" && longitude >= -180 && longitude <= 180)) {
+            throw new Error("Invalid city longitude");
+          }
+        } catch (e) {
+          longitude = null;
+          error = `City coordinate lookup failed: ${e}`;
+        }
+        location = { longitude, error };
+      }
+      locations.set(key, location);
+      city.location = location;
+      city.sensorIndex = index;
+    });
+    this.locations = locations;
+    cities.sort((a, b) => {
+      const west = a.location.longitude === null ? Infinity : a.location.longitude;
+      const east = b.location.longitude === null ? Infinity : b.location.longitude;
+      return (west - east) || (a.sensorIndex - b.sensorIndex);
+    });
 
     const selected = cities.findIndex(city => city.key === this.selectedKey);
     // A removed city selects the new first entry, even if removal is discovered

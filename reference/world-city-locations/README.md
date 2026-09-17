@@ -16,9 +16,12 @@ provides its data **as is**, without warranty of accuracy or completeness.
   <https://www.geonames.org/datasources/>.
   Sources include USGS GNIS, NGA, Ordnance Survey and Canadian GeoBase; GeoNames
   also incorporates community corrections.
-- Source used for the bundled table: retrieved 2026-09-16, ZIP member timestamp 2026-09-16.
-- Original ZIP SHA-256:
-  `4b958a19c7c73524f295247af201d5fe2f3e26f700ef81b04b95ffed5074ba08`.
+- Source used for the bundled table: retrieved 2026-09-17, ZIP member timestamp 2026-09-17.
+- ZIP SHA-256:
+  `41ab6152eed8d36c4a0ce033bef9a03c97d8edb1f4ee5898e942c2b83059f734`.
+- Refresh review: the source grew from 34,144 to 34,145 records. Before adding
+  the `DEL`/`LAX` mappings, regeneration was byte-identical to the previous
+  derived table: no name/longitude or existing code-alias changes.
 
 The raw ZIP is **not committed**. Normal builds and tests use the bundled
 derived table and require no download. Source data is needed only when
@@ -31,12 +34,18 @@ This directory contains attribution and methods, not runtime imports.
 
 ## Derivation and coverage
 
-The source contains 34,144 populated-place records: GeoNames' cities above
+The source contains 34,145 populated-place records: GeoNames' cities above
 15,000 population or capitals. To keep the watch's table small, the generator
 selects cities with population **at least 100,000**, national capitals (`PPLC`)
 and first-order administrative capitals (`PPLA`). This selects **7,450 cities
 across 244 country/territory codes**. The selection is geographic, not a list of
 Zepp-supported cities or a claim to cover every configured city.
+
+A smaller picker-specific table requires a verified, version-pinned inventory
+of every selectable city and its actual code/name pairs. No complete inventory
+has been verified for this face; do not prune this geographic fallback to a
+guessed airport or timezone list. Platform catalogue/API research is recorded
+in the sibling `zeppagent` repository's `docs/watchface-dev.md`.
 
 Name-only lookup accepts selected cities' canonical names and GeoNames-provided
 ASCII names, plus the explicitly verified alternate name `New York` for
@@ -44,7 +53,7 @@ GeoNames ID `5128581` (`New York City`). It only folds case and collapses
 whitespace; it does not transliterate, strip accents, remove punctuation, use
 substrings, infer a country, or prefer the most populous match.
 
-**Every canonical, ASCII and alternate name in all 34,144 source records
+**Every canonical, ASCII and alternate name in all 34,145 source records
 participates in collision detection**, including cities below the packaging
 cutoff. A name belonging to two different GeoNames IDs is rejected, even if
 their longitudes are equal. This omits 1,166 ambiguous candidate names and
@@ -59,11 +68,13 @@ normalization, collision rejection and a compact sorted-text representation.
 
 ## Explicit code aliases
 
-Only these six `cityCode` values are recognized (case-insensitive after trim):
+These eight `cityCode` values are recognized (case-insensitive after trim):
 
 | Code | City | GeoNames city ID | Longitude |
 | --- | --- | --- | ---: |
+| `DEL` | Delhi (including the source alias New Delhi) | [1273294](https://www.geonames.org/1273294/) | 77.23149 |
 | `KTM` | Kathmandu | [1283240](https://www.geonames.org/1283240/) | 85.3206 |
+| `LAX` | Los Angeles, US | [5368361](https://www.geonames.org/5368361/) | -118.24368 |
 | `LON` | London, GB | [2643743](https://www.geonames.org/2643743/) | -0.12574 |
 | `NYC` | New York City | [5128581](https://www.geonames.org/5128581/) | -74.00597 |
 | `SFO` | San Francisco, US | [5391959](https://www.geonames.org/5391959/) | -122.41942 |
@@ -80,7 +91,7 @@ firmware version uses those codes.
 A recognized code also requires the supplied city name to match one of that
 record's canonical, ASCII or alternate names. **The exact accepted
 code-specific alias lists** are the `names` strings in generated
-`utils/data/world-city-locations.js`, derived exhaustively from those six
+`utils/data/world-city-locations.js`, derived exhaustively from those eight
 source records (delimited by `|`, with no additions). Thus
 `{city: "東京", cityCode: "TYO"}` is supported, as is
 `{city: "Vancouver", cityCode: "YVR"}`. Conflicting pairs such as London/YVR
@@ -93,6 +104,13 @@ three. Unknown codes are ignored and an exact unique name can still resolve
 (e.g. New York/JFK resolves **by name**, not by treating JFK as a city).
 Airport-only names such as `JFK`, `LHR` and `CDG` are not inferred.
 
+Los Angeles alone collides with Chilean and Spanish places. New Delhi occurs
+both as its own national-capital record (`1261481`, longitude 77.2148) and as
+an alternate name of Delhi (`1273294`). The source-backed `DEL`/New Delhi pair
+uses the latter record's longitude, not an invented code for the former.
+Both Delhi coordinates fall in the same rendered map column at 466px.
+Without a verified code, both names still fail closed.
+
 ## Contract, size and regeneration
 
 `worldCityLongitude({city, cityCode})` returns a finite longitude in
@@ -103,12 +121,12 @@ read. There is no manual-location setting or runtime networking/dependency.
 The caller decides how to log a missing location and hide its marker; the
 clock itself must continue running.
 
-The generated JavaScript is **164,799 UTF-8 bytes**. Runtime data comprise a
-140,898-character sorted name/longitude string and 4,435 code-alias characters,
-about **284 KiB of character payload at two bytes per character**, plus six
+The generated JavaScript is **168,080 UTF-8 bytes**. Runtime data comprise a
+140,898-character sorted name/longitude string and 6,652 code-alias characters,
+about **288 KiB of character payload at two bytes per character**, plus eight
 small code objects and engine/string overhead. The name table is binary
 searched directly; it is never split into thousands of runtime objects,
-arrays or substrings retained in memory. The original ZIP was 3,342,959 bytes and is not
+arrays or substrings retained in memory. The raw ZIP is not
 needed by the watch or normal builds. Actual engine heap and packaged size must be verified
 with the Zepp build/device workflow; these figures are not heap measurements.
 

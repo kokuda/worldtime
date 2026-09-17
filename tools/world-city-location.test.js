@@ -18,7 +18,7 @@ const lookup = (city, cityCode) => worldCityLongitude({ city, cityCode });
 
 test("bundled city data retains its reviewed fingerprint and compact offline shape", () => {
   assert.equal(createHash("sha256").update(data).digest("hex"),
-    "6e4d14c8794582ea116aab6c20472e265421130c542d454cd6bf7bf32ee5b280");
+    "fcd35deefef1e43a14dfd42264672cf6608e48bb85aa10c8156c42f716724876");
   assert.equal(CITY_LONGITUDES.trimEnd().split("\n").length, 7442);
   assert.ok(Buffer.byteLength(data) < 180000, "watch table must remain compact");
   assert.ok(CITY_LONGITUDES.length +
@@ -33,6 +33,9 @@ test("uses actual WGS84 city coordinates, including metropolitan codes, never ti
     ["Tokyo", "TYO", 139.69171],
     ["New York", "NYC", -74.00597],
     ["London", "LON", -0.12574],
+    ["Los Angeles", "LAX", -118.24368],
+    ["New Delhi", "DEL", 77.23149],
+    ["Delhi", "DEL", 77.23149],
   ];
   for (const [city, cityCode, longitude] of examples) {
     assert.equal(lookup(city, cityCode), longitude);
@@ -69,7 +72,8 @@ test("normalizes only case and whitespace, not spelling, punctuation, accents or
 });
 
 test("ambiguous city names remain hidden unless an explicitly verified code disambiguates", () => {
-  for (const name of ["London", "Vancouver", "San Francisco", "Paris", "Sydney", "Suva"]) {
+  for (const name of ["London", "Vancouver", "San Francisco", "Paris", "Sydney", "Suva",
+    "Los Angeles", "New Delhi"]) {
     assert.equal(lookup(name), null, name);
     assert.equal(lookup(name, "ZZZ"), null, name);
   }
@@ -79,6 +83,8 @@ test("ambiguous city names remain hidden unless an explicitly verified code disa
   assert.equal(lookup("London", "YVR"), null);
   assert.equal(lookup("Tokyo", "NYC"), null);
   assert.equal(lookup("Nairobi", "TYO"), null);
+  assert.equal(lookup("Los Angeles", "DEL"), null);
+  assert.equal(lookup("New Delhi", "LAX"), null);
 });
 
 test("localized aliases require a verified code/name pair, and unknown labels fail closed", () => {
@@ -95,7 +101,7 @@ test("localized aliases require a verified code/name pair, and unknown labels fa
   assert.equal(lookup("CDG", "CDG"), null);
 });
 
-test("all six bundled code mappings and their exact aliases resolve consistently", () => {
+test("all bundled code mappings and their exact aliases resolve consistently", () => {
   assert.deepEqual(Object.keys(CITY_CODE_ALIASES).sort(), Object.keys(CODE_IDS).sort());
   for (const [code, entry] of Object.entries(CITY_CODE_ALIASES)) {
     assert(entry.names.startsWith("|") && entry.names.endsWith("|"));

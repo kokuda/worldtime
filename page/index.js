@@ -4,7 +4,6 @@ import { getStorageSync } from "@zos/storage";
 import { Weather, Battery, Step, WorldClock } from "@zos/sensor";
 import { createTimer, stopTimer } from "@zos/timer";
 import { WorldClockSelection, worldCityFrame } from "../utils/world-clock";
-import { worldCityLongitude } from "../utils/world-city-location";
 
 import {
   BACKGROUND,
@@ -271,20 +270,8 @@ WatchFace({
     const state = this.worldClockState;
     const key = city ? JSON.stringify([city.cityCode, city.city]) : null;
     if (key === state.mapKey) return;
-    let longitude = null;
-    let error = null;
-    try {
-      if (city) {
-        longitude = worldCityLongitude(city);
-        if (longitude === null) error = `No unambiguous coordinates for ${city.city} (${city.cityCode})`;
-        else if (!(typeof longitude === "number" && longitude >= -180 && longitude <= 180)) {
-          throw new Error("Invalid city longitude");
-        }
-      }
-    } catch (e) {
-      longitude = null;
-      error = `City coordinate lookup failed: ${e}`;
-    }
+    const longitude = city ? city.location.longitude : null;
+    const error = city ? city.location.error : null;
     if (error !== state.mapError) {
       if (error) logger.log(`world map unavailable: ${error}`);
       else if (city) logger.log("world map recovered");
