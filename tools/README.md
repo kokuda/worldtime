@@ -27,6 +27,21 @@ in [`page/index.layout.common.js`](../page/index.layout.common.js).
 - **Tone baseline:** [`reference/background-pre-tone-e1768c5.png`](../reference/background-pre-tone-e1768c5.png)
   — preserved input for the current tone processing, not an output to overwrite.
 
+## Watchface icon
+
+[`assets/common.r/icon.png`](../assets/common.r/icon.png) is a 248x248 thumbnail
+of the [approved hardware capture](../docs/background-regions/world-clock-device.png).
+It shows the current colours, larger city lettering, smaller inner ring and
+ochre seconds marker, rather than the historical reference rendering.
+After replacing that capture with an approved current display, regenerate with:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\generate-icon.ps1
+```
+
+The generator preserves the whole frame and black corners, using high-quality
+downsampling. The manifest continues to reference `icon.png`.
+
 ## Curved city-name glyphs
 
 ```powershell
