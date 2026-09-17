@@ -1,16 +1,23 @@
-// Settings page shown in the Zepp phone app. Currently exposes a single
-// toggle for whether the local weather row is shown on the watchface.
-//
-// A secondary "World Time" city/UTC-offset setting used to live here; it was
-// removed when the bottom-right cell became a step counter. It can be added
-// back later if a world-time readout returns to the face.
-const KEY_SHOW_WEATHER = "SHOW_WEATHER";
+// Settings page shown in the Zepp phone app. Values are persisted in
+// settingsStorage and mirrored to the watchface's storage by Zepp OS.
+import {
+  KEY_SHOW_WEATHER,
+  KEY_CLOCK_FORMAT,
+  CLOCK_FORMAT_12,
+  CLOCK_FORMAT_24,
+  DEFAULT_CLOCK_FORMAT,
+} from "../utils/config/constants";
+import { normalizeClockFormat } from "../utils/time-format";
 
 AppSettingsPage({
   state: {},
 
   build(props) {
     const showWeather = props.settingsStorage.getItem(KEY_SHOW_WEATHER) !== "0";
+    const clockFormat = normalizeClockFormat(
+      props.settingsStorage.getItem(KEY_CLOCK_FORMAT),
+      DEFAULT_CLOCK_FORMAT
+    );
 
     return Section(
       {
@@ -37,6 +44,16 @@ AppSettingsPage({
             );
           },
         }),
+        Switch({
+          checked: clockFormat === CLOCK_FORMAT_24,
+          label: "Use 24-hour clock",
+          onChange: (checked) => {
+            props.settingsStorage.setItem(
+              KEY_CLOCK_FORMAT,
+              checked ? CLOCK_FORMAT_24 : CLOCK_FORMAT_12
+            );
+          },
+        }),
         Text(
           {
             style: {
@@ -46,8 +63,9 @@ AppSettingsPage({
             },
           },
           [
-            "Weather comes from the on-device Weather sensor, synced by the " +
-              "Zepp app for your current location \u2014 no extra setup needed.",
+            "The clock defaults to 12-hour time. Weather comes from the " +
+              "on-device Weather sensor, synced by the Zepp app for your " +
+              "current location \u2014 no extra setup needed.",
           ]
         ),
       ]

@@ -202,13 +202,20 @@ test("malformed reads throw without changing the current selection; later reads 
 });
 
 function watchfaceHarness(list = entries(), separateReceivers = false, nativeClock = false,
-  locateCity = worldCityLongitude) {
+  locateCity = worldCityLongitude, storage = {}) {
   let face, interval, stopped = false, destroyed = false;
   const logs = [], widgets = [], angles = [];
   const layout = fs.readFileSync(path.join(root, "page", "index.layout.common.js"), "utf8");
   const constants = fs.readFileSync(path.join(root, "utils", "config", "constants.js"), "utf8");
   const values = vm.runInNewContext(constants.replace(/export /g, "") + "\n;({ " +
     [...constants.matchAll(/export const (\w+)/g)].map(m => m[1]).join(",") + " });");
+  const timeFormat = fs.readFileSync(path.join(root, "utils", "time-format.js"), "utf8");
+  const timeFormatValues = vm.runInNewContext(
+    timeFormat.replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "")
+      .replace(/export /g, "") +
+      "\n;({ normalizeClockFormat, formatDigitalTime });",
+    values
+  );
   const hmUI = {
     align: { CENTER_H: 1, CENTER_V: 2, LEFT: 3, RIGHT: 4 }, text_style: { NONE: 0 },
     widget: Object.fromEntries(["IMG", "ARC", "FILL_RECT", "TEXT", "BUTTON", "STROKE_RECT"].map(x => [x, x])),
@@ -236,12 +243,12 @@ function watchfaceHarness(list = entries(), separateReceivers = false, nativeClo
   const code = fs.readFileSync(path.join(root, "page", "index.js"), "utf8")
     .replace(/import[\s\S]*?from\s*["'][^"']+["'];/g, "");
   vm.runInNewContext(code, {
-    ...values, ...geometry, hmUI, worldCityFrame, WorldClock: Clock,
+    ...values, ...timeFormatValues, ...geometry, hmUI, worldCityFrame, WorldClock: Clock,
     WorldClockSelection: class extends WorldClockSelection {
       constructor() { super(locateCity); }
     },
     Logger: { getLogger: () => ({ log: text => logs.push(text) }) },
-    getStorageSync: () => undefined,
+    getStorageSync: key => storage[key],
     Weather: class { getForecast() { return {}; } },
     Battery: class { getCurrent() { return 70; } },
     Step: class { getCurrent() { return 300; } },
@@ -260,6 +267,18 @@ function watchfaceHarness(list = entries(), separateReceivers = false, nativeClo
   face.onInit(); face.build();
   return { face, list, logs, widgets, geometry, tick: () => interval(), stopped: () => stopped, destroyed: () => destroyed };
 }
+
+test("main digital clock defaults to 12-hour and honors a quoted 24-hour setting", () => {
+  const twelve = watchfaceHarness();
+  assert.equal(twelve.face.w.h24.updates.at(-1).value, "12H");
+  assert.match(twelve.face.w.time.updates.at(-1).value, /^(0[1-9]|1[0-2]):[0-5]\d$/);
+
+  const twentyFour = watchfaceHarness(
+    entries(), false, false, worldCityLongitude, { CLOCK_FORMAT: '"24"' }
+  );
+  assert.equal(twentyFour.face.w.h24.updates.at(-1).value, "24H");
+  assert.match(twentyFour.face.w.time.updates.at(-1).value, /^(?:[01]\d|2[0-3]):[0-5]\d$/);
+});
 
 test("tap changes only the analog city's time, and tick updates do not reset scrolling", () => {
   const h = watchfaceHarness();

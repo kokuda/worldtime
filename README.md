@@ -25,7 +25,8 @@ dividers are widgets drawn on top:
   meridian for the analog clock's selected city. The line follows geographic
   longitude, not the city's UTC offset or daylight-saving adjustment.
 - **Main digital time** (bottom panel) — large `HH:MM` with the 3-letter
-  day-of-week to its left and a `24H` marker plus running seconds to its right.
+  day-of-week to its left and a `12H`/`24H` marker plus running seconds to its
+  right.
   A faint "ghost" segment layer sits behind the digits for the authentic
   unlit-LCD look.
 - **Battery** (bottom-left cell) — a battery pictograph and percentage.
@@ -53,6 +54,10 @@ Open **Zepp app → Profile → (your watch) → Watchfaces → World Time
 - **Show local weather** — toggle the date panel's weather icon and temperature
   on or off. Weather comes from the on-device Weather sensor, synced by the Zepp
   app for your phone's location — no API keys, network calls, or other setup.
+- **Use 24-hour clock** — switch the main local digital time between 24-hour
+  (`00:00`–`23:59`) and 12-hour (`12:00`–`11:59`) display. It defaults to
+  12-hour time. The analog World Clock dial, date, seconds, and other readouts
+  are unchanged.
 
 Configure and sync cities using the watch's **World Clock** feature. The analog
 dial sorts that list west-to-east by geographic longitude; there is no separate
@@ -88,7 +93,8 @@ unknown-city hiding, and a real-watch Vancouver selection.
 | `page/index.r.layout.js` | Round-target layout entry point (re-exports the common layout). |
 | `utils/world-clock.js` | Handles the firmware's World Clock method mismatch, validates city data, tracks/cycles the selected city, and selects scrolling LCD frames. |
 | `utils/world-city-location.js` | Resolves configured cities to geographic longitude using bundled offline data; rejects unknown or ambiguous matches. |
-| `setting/index.js` | Zepp-app settings page (the weather toggle). |
+| `setting/index.js` | Zepp-app settings page (weather and clock-format toggles). |
+| `utils/time-format.js` | Normalizes stored clock-format values and formats the main local digital time. |
 | `utils/config/constants.js` | Colours, fonts, weather/day labels, and settings keys/defaults. |
 | `utils/config/device.js` | Device width/height helpers used by the layout. |
 | `assets/common.r/` | Baked `background.png`, hand/step/weather images, generated `city-glyphs/`, transparent city touch image, `icon.png`, and DSEG `fonts/`. |
