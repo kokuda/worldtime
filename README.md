@@ -4,6 +4,8 @@ A [Zepp OS](https://docs.zepp.com/) watchface for the **Amazfit Active 3 Premium
 (466×466 round AMOLED), styled after the **Casio AE-1200WH "World Time"**
 digital watch.
 
+![World Time watchface preview](reference/watchface-icon-source.png)
+
 ## Design
 
 The layout mirrors the AE-1200WH's LCD as closely as a round display allows.
